@@ -100,7 +100,7 @@ BSP_STATUS bsp_ads1256_read_reg(const ads1256_dev_t* handle, const uint8_t first
 
     handle->cs_control(handle->cs_group, handle->cs_pin, 1);
 
-    if (status != HAL_OK)`  `
+    if (status != HAL_OK)
     {
         printf("！！！！！！！！！！！！！spi1 error \r\n");
         return BSP_ERROR;

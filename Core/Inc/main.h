@@ -91,6 +91,14 @@ void Error_Handler(void);
 #define MASTER_RX_GPIO_Port GPIOD
 #define LED_Pin GPIO_PIN_10
 #define LED_GPIO_Port GPIOD
+#define FLASH_CS_Pin GPIO_PIN_9
+#define FLASH_CS_GPIO_Port GPIOC
+#define FLASH_CLK_Pin GPIO_PIN_10
+#define FLASH_CLK_GPIO_Port GPIOC
+#define FLASH_MISO_Pin GPIO_PIN_11
+#define FLASH_MISO_GPIO_Port GPIOC
+#define FLASH_MOSI_Pin GPIO_PIN_12
+#define FLASH_MOSI_GPIO_Port GPIOC
 #define LEVEL_SHIFT_OE_Pin GPIO_PIN_0
 #define LEVEL_SHIFT_OE_GPIO_Port GPIOD
 #define ADC_SPI_CLK_Pin GPIO_PIN_3

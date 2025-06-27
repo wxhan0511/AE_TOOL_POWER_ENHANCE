@@ -55,7 +55,7 @@ void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(GPIOE, ELVDD_EN_Pin|VBAT_EN_Pin|ELVSS_EN_Pin|LIMIT_RESET_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOC, RLY_ELVDD_Pin|RLY_ELVSS_Pin|RLY_VBAT_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOC, RLY_ELVDD_Pin|RLY_ELVSS_Pin|RLY_VBAT_Pin|FLASH_CS_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOA, ADC_RESET_Pin|ADC_SPI_CS_Pin, GPIO_PIN_RESET);
@@ -70,8 +70,8 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : PCPin PCPin PCPin */
-  GPIO_InitStruct.Pin = RLY_ELVDD_Pin|RLY_ELVSS_Pin|RLY_VBAT_Pin;
+  /*Configure GPIO pins : PCPin PCPin PCPin PCPin */
+  GPIO_InitStruct.Pin = RLY_ELVDD_Pin|RLY_ELVSS_Pin|RLY_VBAT_Pin|FLASH_CS_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;

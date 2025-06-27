@@ -42,13 +42,7 @@ typedef enum
 
 extern uint8_t sw_version[4];
 extern uint8_t magic_number[4];
-//OS
-extern osMessageQueueId_t com_queue_handle;
-extern const osMessageQueueAttr_t com_queue_attributes;
 
-//串口锁
-extern osMutexId_t uart_mutex_handle;
-extern const osMutexAttr_t uart_mutex_attributes;
 
 //func
 void bsp_init();

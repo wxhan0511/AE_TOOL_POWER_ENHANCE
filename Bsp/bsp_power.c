@@ -68,6 +68,6 @@ void bsp_power_vbat_output(const float vol)
 
 void bsp_power_current_limit(const float cur)
 {
-    const uint16_t dac_val = floor((18 - 5.733 * vol)*1000);
+    const uint16_t dac_val = floor((18 - 5.733 * cur)*1000);
     bsp_dac_single_voltage_set(&dac_dev,LIMITT,dac_val,1);
 }
