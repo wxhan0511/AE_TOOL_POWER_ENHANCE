@@ -6,8 +6,9 @@
 #define BSP_H
 
 #include "stm32f4xx_hal.h"
-
-
+#include <stdio.h>
+#include <string.h>
+#include "bsp_dwt.h"
 extern UART_HandleTypeDef huart1;
 extern SPI_HandleTypeDef hspi1;
 extern SPI_HandleTypeDef hspi2;

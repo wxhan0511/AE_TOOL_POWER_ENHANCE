@@ -9,6 +9,7 @@
 #include <string.h>
 #include <tgmath.h>
 
+#include "bsp.h"
 #include "bsp_dwt.h"
 #include "main.h"
 
@@ -234,7 +235,7 @@ BSP_STATUS bsp_ads1256_set_single_channel(const ads1256_dev_t* handle, const uin
     // //wait ready
     // bsp_ads1256_wait_drdy(handle);
 
-    const uint8_t data = (channel << 4) | 0x08;
+    const uint8_t data = channel << 4 | 0x08;
     const BSP_STATUS status = bsp_ads1256_write_reg(handle, REG_MUX, &data, 1);
     return status;
 }
