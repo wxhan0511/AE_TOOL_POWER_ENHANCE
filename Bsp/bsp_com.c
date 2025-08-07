@@ -3,7 +3,7 @@
 //
 
 #include "bsp_com.h"
-
+#include "i2c.h"
 #include "main.h"
 
 uint8_t meter_rx_buf[64];
@@ -62,10 +62,31 @@ void bsp_meter_com_callback()
     METER_INT_L
     meter_com_flag = 1;
 }
+#ifdef I2C_MASTER
 
-void HAL_I2C_SlaveTxCpltCallback(I2C_HandleTypeDef *handle)
-{
-}
-void HAL_I2C_SlaveRxCpltCallback(I2C_HandleTypeDef *handle)
-{
-}
+#endif
+#ifdef I2C_SLAVE
+// void HAL_I2C_SlaveRxCpltCallback(I2C_HandleTypeDef *hi2c)
+// {
+//     if(hi2c->Instance == hi2c1.Instance)
+//     {       
+//         i2c_rx_done = 1;
+//         i2c_bus_busy = 0;
+
+
+//         // 关键：再次进入接收等待，支持主机多次写
+//         HAL_I2C_Slave_Receive_IT(&hi2c1, rx_buf, 256); // 256为数据长度，根据实际修改
+//     }
+// }
+// void HAL_I2C_SlaveTxCpltCallback(I2C_HandleTypeDef *hi2c)
+// {
+//     if(hi2c->Instance == hi2c1.Instance)
+//     {
+//         i2c_tx_done = 1;
+//         i2c_bus_busy = 0;
+
+//                 // 关键：再次进入发送等待，保证主机下次读还能响应
+//         HAL_I2C_Slave_Transmit_IT(&hi2c1, tx_buf, 256); // 256为数据长度，根据实际修改
+//     }
+// }
+#endif

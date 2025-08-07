@@ -25,6 +25,7 @@
  extern "C" {
 #endif
 
+extern volatile uint8_t i2c_data_ready; // 主机全局变量，用于标记I2C数据是否准备好
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 

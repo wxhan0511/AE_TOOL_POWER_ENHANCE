@@ -6,7 +6,7 @@
 #define BSP_COM_H
 
 #include <bsp.h>
-
+#include "i2c.h"
 #include "com_define.h"
 
 

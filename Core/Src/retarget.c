@@ -31,11 +31,10 @@
 
 UART_HandleTypeDef *gHuart;
 
+// This function initializes the retargeting of the standard I/O streams
+// to the specified UART handle. It disables I/O buffering for the STDOUT stream
 void bsp_retarget_init(UART_HandleTypeDef *huart) {
     gHuart = huart;
-
-    /* Disable I/O buffering for STDOUT stream, so that
-     * chars are sent out as soon as they are printed. */
     setvbuf(stdout, NULL, _IONBF, 0);
 }
 

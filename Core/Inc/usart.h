@@ -21,12 +21,18 @@
 #ifndef __USART_H__
 #define __USART_H__
 
+
+
 #ifdef __cplusplus
+#include "cmsis_os.h"
 extern "C" {
 #endif
 
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "cmsis_os.h"
+#include <string.h>
+extern osMutexId_t uart_mutex;
 
 /* USER CODE BEGIN Includes */
 
@@ -41,7 +47,7 @@ extern UART_HandleTypeDef huart1;
 void MX_USART1_UART_Init(void);
 
 /* USER CODE BEGIN Prototypes */
-
+extern void uart_send(const char* str);
 /* USER CODE END Prototypes */
 
 #ifdef __cplusplus

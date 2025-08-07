@@ -9,10 +9,10 @@
 
 void bsp_led_on()
 {
-    HAL_GPIO_WritePin(LED_GPIO_Port,LED_Pin,1);
+    HAL_GPIO_WritePin(LED_GPIO_Port,LED_Pin,0);
 }
 
 void bsp_led_off()
 {
-    HAL_GPIO_WritePin(LED_GPIO_Port,LED_Pin,0);
+    HAL_GPIO_WritePin(LED_GPIO_Port,LED_Pin,1);
 }

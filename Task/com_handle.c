@@ -5,7 +5,8 @@
 #include "com_handle.h"
 #include "com_define.h"
 
-BSP_STATUS com_handle_i2c(const uint8_t *rx, uint8_t *tx)
+
+void com_handle_i2c(const uint8_t *rx, uint8_t *tx)
 {
 
     //通过帧首判断模式
@@ -72,5 +73,4 @@ BSP_STATUS com_handle_i2c(const uint8_t *rx, uint8_t *tx)
 //     }
 
     //printf("spi finish \r\n");
-    return BSP_OK;
 }

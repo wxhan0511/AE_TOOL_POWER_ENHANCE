@@ -183,7 +183,18 @@ SECTIONS
     _ebss = .;         /* define a global symbol at bss end */
     __bss_end__ = _ebss;
   } >RAM
-
+  
+/* .raw_data_queue 0x10000000 (NOLOAD) :
+  {
+    . = ALIGN(8);
+    PROVIDE(__raw_data_queue_start = .);
+    *(.raw_data_queue)
+    *(.raw_data_index_queue)
+    . = . + 0x1000; 
+    PROVIDE(__raw_data_queue_end = .);
+    . = ALIGN(8);
+  } > CCMRAM
+*/
   /* User_heap_stack section, used to check that there is enough "RAM" Ram  type memory left */
   ._user_heap_stack :
   {
@@ -201,6 +212,13 @@ SECTIONS
 
     . = ALIGN(4);
     KEEP(*(.fw_name))
+
+    . = ALIGN(4);
+    KEEP(*(.hw_version))
+
+    . = ALIGN(4);
+    KEEP(*(.hw_name))
+
   } >FLASH_VERSION
 
   /* Remove information from the compiler libraries */

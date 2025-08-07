@@ -5,6 +5,7 @@
 #ifndef COM_HANDLE_H
 #define COM_HANDLE_H
 
+#include <task_manage.h>
 #include <bsp.h>
 typedef enum
 {
@@ -13,6 +14,6 @@ typedef enum
     METER_TIMEOUT = 2,
 } METER_STATE;
 
-BSP_STATUS com_handle_i2c(const uint8_t *rx, uint8_t *tx);
-
+void com_handle_i2c(const uint8_t *rx, uint8_t *tx);
+void com_handle_i2c_init(void);
 #endif //COM_HANDLE_H

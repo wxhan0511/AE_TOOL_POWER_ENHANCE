@@ -158,5 +158,13 @@ void HAL_UART_MspDeInit(UART_HandleTypeDef* uartHandle)
 }
 
 /* USER CODE BEGIN 1 */
-
+// 串口发送函数示例
+void uart_send(const char* str)
+{
+    if (osMutexAcquire(uart_mutex, osWaitForever) == osOK)
+    {
+        HAL_UART_Transmit(&huart1, (uint8_t*)str, strlen(str), 100);
+        osMutexRelease(uart_mutex);
+    }
+}
 /* USER CODE END 1 */

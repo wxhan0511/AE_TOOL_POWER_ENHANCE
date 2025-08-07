@@ -14,6 +14,50 @@
 #include "main.h"
 
 
+
+float raw_data_queue[RAW_DATA_QUEUE_SIZE] __attribute__((section(".raw_data_queue"))) __attribute__((aligned(4))); // 确保对齐到4字节
+uint8_t raw_data_index_queue[RAW_DATA_INDEX_QUEUE_SIZE] __attribute__((section(".raw_data_index_queue")));
+volatile uint16_t raw_data_queue_head = 0;
+
+/**
+ * @brief 将数据放入环形队列，满了则覆盖最早的数据
+ */
+void raw_data_queue_push(float value , uint8_t index)
+{
+    // 将数据放入环形队列
+    raw_data_queue[raw_data_queue_head] = value;
+    raw_data_index_queue[raw_data_queue_head] = index; // 存储索引
+    raw_data_queue_head = (raw_data_queue_head + 1) % RAW_DATA_QUEUE_SIZE;// 环形队列头指针移动
+
+}
+/**
+ * @brief 获取环形队列中指定索引位置的数据
+ * @param index 索引位置
+ * @return 队列中指定索引位置的数据
+ */
+uint8_t raw_data_queue_get_index(uint16_t index)
+{
+    if (index < RAW_DATA_INDEX_QUEUE_SIZE)
+    {
+        return raw_data_index_queue[index];
+    }
+    return 0; // 返回0表示无效索引
+}
+
+/**
+ * @brief 获取环形队列中的数据
+ * @param index 索引位置
+ * @return 队列中指定索引位置的数据
+ */
+float raw_data_queue_get_data(uint16_t index)
+{
+    if (index < RAW_DATA_QUEUE_SIZE)
+    {
+        return raw_data_queue[index];
+    }
+    return 0.0f; // 返回0表示无效索引
+}
+
 #define ADC_DEBUG 1
 
 #define AVG_CNT 1
@@ -22,7 +66,7 @@
 
 #define SINGLE_VOL_CHANGE_GEAR 0
 
-ads1256_dev_t adc_dev = {
+ads1256_dev_t dev_vol = {
     .cs_group = ADC_SPI_CS_GPIO_Port,
     .cs_pin = ADC_SPI_CS_Pin,
     .drdy_group = ADC_DRDY_GPIO_Port,
@@ -40,8 +84,30 @@ ads1256_dev_t adc_dev = {
     .sample_cnt = 0,
 };
 
-#define ADC_DRDY() HAL_GPIO_ReadPin(handle->drdy_group, handle->drdy_pin)
+ads1256_dev_t dev_cur = {
+    .cs_group = ADC_SPI_CS_GPIO_Port,
+    .cs_pin = ADC_SPI_CS_Pin,
+    .drdy_group = ADC_DRDY_GPIO_Port,
+    .drdy_pin = ADC_DRDY_Pin,
+    .cs_control = HAL_GPIO_WritePin,
+    .read_reg = bsp_ads1256_read_reg,
+    .write_reg = bsp_ads1256_write_reg,
+    .read_byte = bsp_ads1256_read_byte,
+    .write_byte = bsp_ads1256_write_byte,
+    .channel_en = 0,
+    .work_mode = NORMAL_MODE,
+    .work_channel = 0,
+    .sample_res_gear = {0, 0, 0, 0, 0, 0, 0, 0},
+    .step_cnt = 1,
+    .sample_cnt = 0,
+};
 
+
+#define ADC_DRDY() HAL_GPIO_ReadPin(handle->drdy_group, handle->drdy_pin)
+/**
+ * @brief 等待ADS1256数据就绪（DRDY）信号为低电平
+ * @param handle ADS1256设备句柄
+ */
 static void bsp_ads1256_wait_drdy(const ads1256_dev_t* handle)
 {
     if (handle->work_mode == NORMAL_MODE)
@@ -56,7 +122,12 @@ static void bsp_ads1256_wait_drdy(const ads1256_dev_t* handle)
         }
     }
 }
-
+/**
+ * @brief 通过SPI向ADS1256写入一个字节数据
+ * @param handle ADS1256设备句柄
+ * @param data 待写入的数据
+ * @retval BSP_OK/BSP_ERROR
+ */
 BSP_STATUS bsp_ads1256_write_byte(const ads1256_dev_t* handle, uint8_t data)
 {
     //dev->ops->cs_control(dev->cs_group,dev->cs_pin,0);
@@ -68,7 +139,12 @@ BSP_STATUS bsp_ads1256_write_byte(const ads1256_dev_t* handle, uint8_t data)
     }
     return BSP_OK;
 }
-
+/**
+ * @brief 通过SPI从ADS1256读取一个字节数据
+ * @param handle ADS1256设备句柄
+ * @param data 读取到的数据指针
+ * @retval BSP_OK/BSP_ERROR
+ */
 BSP_STATUS bsp_ads1256_read_byte(const ads1256_dev_t* handle, uint8_t* data)
 {
     //dev->ops->cs_control(dev->cs_group,dev->cs_pin,0);
@@ -81,7 +157,14 @@ BSP_STATUS bsp_ads1256_read_byte(const ads1256_dev_t* handle, uint8_t* data)
     }
     return BSP_OK;
 }
-
+/**
+ * @brief 读取ADS1256的寄存器内容
+ * @param handle ADS1256设备句柄
+ * @param first_cmd 起始寄存器地址
+ * @param read_data 读取到的数据指针
+ * @param reg_num 读取寄存器数量
+ * @retval BSP_OK/BSP_ERROR
+ */
 BSP_STATUS bsp_ads1256_read_reg(const ads1256_dev_t* handle, const uint8_t first_cmd, uint8_t* read_data,
                                 const uint8_t reg_num)
 {
@@ -108,7 +191,14 @@ BSP_STATUS bsp_ads1256_read_reg(const ads1256_dev_t* handle, const uint8_t first
     }
     return BSP_OK;
 }
-
+/**
+ * @brief 向ADS1256的寄存器写入数据
+ * @param handle ADS1256设备句柄
+ * @param first_cmd 起始寄存器地址
+ * @param write_data 待写入的数据指针
+ * @param reg_num 写入寄存器数量
+ * @retval BSP_OK/BSP_ERROR
+ */
 BSP_STATUS bsp_ads1256_write_reg(const ads1256_dev_t* handle, const uint8_t first_cmd, const uint8_t* write_data,
                                  const uint8_t reg_num)
 {
@@ -129,14 +219,18 @@ BSP_STATUS bsp_ads1256_write_reg(const ads1256_dev_t* handle, const uint8_t firs
     }
     return BSP_OK;
 }
-
+/**
+ * @brief 复位并初始化ADS1256芯片，进行自校准和寄存器配置
+ * @param handle ADS1256设备句柄
+ */
 void bsp_ads1256_init(const ads1256_dev_t* handle)
 {
     uint8_t data[5];
+    //ADC_Reset PA0
     HAL_GPIO_WritePin(ADC_RESET_GPIO_Port, ADC_RESET_Pin, GPIO_PIN_SET);
     HAL_GPIO_WritePin(ADC_RESET_GPIO_Port, ADC_RESET_Pin, GPIO_PIN_RESET);
     HAL_GPIO_WritePin(ADC_RESET_GPIO_Port, ADC_RESET_Pin, GPIO_PIN_SET);
-
+    
     HAL_GPIO_WritePin(handle->cs_group, handle->cs_pin, GPIO_PIN_SET);
 
     bsp_delay_ms(100);
@@ -164,7 +258,12 @@ void bsp_ads1256_init(const ads1256_dev_t* handle)
 
     bsp_delay_ms(100);
 }
-
+/**
+ * @brief 读取ADS1256的转换数据（24位），并进行符号扩展
+ * @param handle ADS1256设备句柄
+ * @param val 读取到的转换结果指针
+ * @retval BSP_OK/BSP_ERROR
+ */
 BSP_STATUS bsp_ads1256_read_data(const ads1256_dev_t* handle, int32_t* val)
 {
     uint8_t read_data[3] = {0, 0, 0};
@@ -198,19 +297,28 @@ BSP_STATUS bsp_ads1256_read_data(const ads1256_dev_t* handle, int32_t* val)
     }
 
     *val = (int32_t)convert_data;
-    //printf("raw data %f ", *val*0.596/1000);
+    //printf("raw data %f \r\n", *val*0.596/1000);
     //printf("vol %f ,cur %f\r\n",*val*0.596,*val*0.596-3766);//3766
 
     //printf("read data converted %d Vol %f ,Cur %f,0x%x 0x%x 0x%x\n",  convert_data,*val*0.596/1000,(*val*0.596/1000-1344)/10,read_data[0],read_data[1],read_data[2]);
     return status;
 }
-
+/**
+ * @brief 配置ADS1256的增益和采样速率（未实现）
+ * @param gain 增益
+ * @param sps 采样速率
+ */
 void bsp_ads1256_config(ADS1256_GAIN gain, ADS1256_SPS sps)
 {
     //wait ready
     // bsp_ads1256_wait_drdy(handle);
 }
-
+/**
+ * @brief 读取ADS1256的芯片ID
+ * @param handle ADS1256设备句柄
+ * @param id 读取到的ID指针
+ * @retval BSP_OK/BSP_ERROR
+ */
 BSP_STATUS bsp_ads1256_read_id(const ads1256_dev_t* handle, uint8_t* id)
 {
     uint8_t reg_val = 0;
@@ -223,10 +331,12 @@ BSP_STATUS bsp_ads1256_read_id(const ads1256_dev_t* handle, uint8_t* id)
     return ret;
 }
 
-/// 设定ADS1256单端采样通道
-/// @param handle
-/// @param channel 通道 0-7
-/// @return
+/**
+ * @brief 设置ADS1256为单端采样模式，并选择采样通道
+ * @param handle ADS1256设备句柄
+ * @param channel 通道号 0-7
+ * @retval BSP_OK/BSP_ERROR
+ */
 BSP_STATUS bsp_ads1256_set_single_channel(const ads1256_dev_t* handle, const uint8_t channel)
 {
     if (channel > 7)
@@ -239,27 +349,43 @@ BSP_STATUS bsp_ads1256_set_single_channel(const ads1256_dev_t* handle, const uin
     const BSP_STATUS status = bsp_ads1256_write_reg(handle, REG_MUX, &data, 1);
     return status;
 }
-
+/**
+ * @brief 使能ADS1256中断（未实现）
+ * @param handle ADS1256设备句柄
+ */
 void bsp_ads1256_irq_enable(const ads1256_dev_t* handle)
 {
 }
 
+/**
+ * @brief 设置需要采样的通道使能位
+ * @param handle ADS1256设备句柄
+ * @param channel_en 通道使能位
+ */
 void bsp_ads1256_set_sample_channel(ads1256_dev_t* handle, const uint8_t channel_en)
 {
     handle->channel_en = channel_en;
 }
 
+/**
+ * @brief 获取当前采样通道的使能位
+ * @param handle ADS1256设备句柄
+ * @retval 通道使能位
+ */
 uint8_t bsp_ads1256_get_sample_channel(const ads1256_dev_t* handle)
 {
     return handle->channel_en;
 }
-
+/**
+ * @brief ADS1256采样流程状态机处理函数，依次完成通道选择、同步、数据读取、通道切换、数据平均等步骤
+ * @param handle ADS1256设备句柄
+ */
 void bsp_ads1256_irq_handle(ads1256_dev_t* handle)
 {
+    
     if (handle->step_cnt == 0)
     {
         //1、通道选择
-        //printf("channel %d \r\n",handle->work_channel);
         bsp_ads1256_set_single_channel(handle, handle->work_channel);
         bsp_delay_us(5);
     }
@@ -283,6 +409,9 @@ void bsp_ads1256_irq_handle(ads1256_dev_t* handle)
         handle->work_channel += 1;
         while (1)
         {
+            //q:解释下一条语句
+            //a: 如果当前通道使能位为1且不是第8个通道，则继续循环
+            //   否则，跳出循环，准备进行下一步操作
             if ((handle->channel_en >> handle->work_channel & 0x01) == 1 && handle->work_channel != 8)
             {
                 break;
@@ -297,6 +426,7 @@ void bsp_ads1256_irq_handle(ads1256_dev_t* handle)
     else if (handle->step_cnt == 4)
     {
         //5、结束采样
+        //设置采样平均数
         handle->sample_cnt[handle->last_channel] += 1;
         if (handle->sample_cnt[handle->last_channel] == AVG_CNT)
         {
@@ -315,9 +445,16 @@ void bsp_ads1256_irq_handle(ads1256_dev_t* handle)
     }
     else if(handle->step_cnt == 5)
     {
-        //if(handle->vol_en == 1)
-        {
-            const double raw_data = handle->data_buffer_avg[handle->last_channel]*0.596;
+        // if(handle->vol_en == 1)
+        {   
+            const double raw_data = handle->data_buffer_avg[handle->last_channel]*ADC_RATIO*0.000001;
+            //printf("channel %d raw data %f \r\n",handle->last_channel,raw_data);
+            raw_data_queue_push(raw_data , handle->last_channel);//将转换后的电压值存入环形缓冲区
+            //打印当前采样值和索引
+#if 0
+            printf("channel %d raw data %f \r\n",handle->last_channel,raw_data);
+#endif
+
             //const double compare = bsp_adc_vol_convert_64pin(handle->vol_gear,raw_data,handle->single_vol_cali_en);
             //handle->data_buffer_avg[handle->last_channel] = compare;
             //printf("vol raw data %d gear %d ,%f %.3f \r\n",handle->last_channel,handle->vol_gear,raw_data,compare);
@@ -332,7 +469,10 @@ void bsp_ads1256_irq_handle(ads1256_dev_t* handle)
 }
 
 uint8_t first_loop_flag[8] = {0};
-
+/**
+ * @brief 向ADS1256发送同步（SYNC）和唤醒（WAKEUP）命令
+ * @param handle ADS1256设备句柄
+ */
 void bsp_ads1256_sync_wakeup(const ads1256_dev_t* handle)
 {
     handle->write_byte(handle, CMD_SYNC);

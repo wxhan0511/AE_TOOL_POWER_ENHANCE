@@ -22,10 +22,11 @@
 #ifndef __MAIN_H
 #define __MAIN_H
 
+  // #define I2C_MASTER
+#define I2C_SLAVE
 #ifdef __cplusplus
 extern "C" {
 #endif
-
 /* Includes ------------------------------------------------------------------*/
 #include "stm32f4xx_hal.h"
 
@@ -57,6 +58,21 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define POWER_ENHANCE_DEBUG_ENABLE 1 // 开启电源增强调试输出
+#if POWER_ENHANCE_DEBUG_ENABLE
+    #define POWER_ENHANCE_PRINTF(fmt, ...)  printf("[POWER_ENHANCE] " fmt, ##__VA_ARGS__)
+    #define POWER_ENHANCE_INFO(fmt, ...)    printf("[POWER_ENHANCE][INFO] " fmt, ##__VA_ARGS__)
+    #define POWER_ENHANCE_WARN(fmt, ...)    printf("[POWER_ENHANCE][WARN] " fmt, ##__VA_ARGS__)
+    #define POWER_ENHANCE_ERROR(fmt, ...)   printf("[POWER_ENHANCE][ERROR] " fmt, ##__VA_ARGS__)
+    #define POWER_ENHANCE_DEBUG(fmt, ...)   printf("[POWER_ENHANCE][DEBUG] " fmt, ##__VA_ARGS__)
+#else
+    #define POWER_ENHANCE_PRINTF(fmt, ...)  do {} while(0)
+    #define POWER_ENHANCE_INFO(fmt, ...)    do {} while(0)
+    #define POWER_ENHANCE_WARN(fmt, ...)    do {} while(0)
+    #define POWER_ENHANCE_ERROR(fmt, ...)   do {} while(0)
+    #define POWER_ENHANCE_DEBUG(fmt, ...)   do {} while(0)
+#endif
+
 #define ELVDD_EN_Pin GPIO_PIN_2
 #define ELVDD_EN_GPIO_Port GPIOE
 #define VBAT_EN_Pin GPIO_PIN_3
@@ -75,11 +91,23 @@ void Error_Handler(void);
 #define ADC_SPI_CS_GPIO_Port GPIOA
 #define ADC_DRDY_Pin GPIO_PIN_3
 #define ADC_DRDY_GPIO_Port GPIOA
+
+#define I2C_SYNC_Pin GPIO_PIN_8
+#define I2C_SYNC_GPIO_Port GPIOD
+//i2c中断引脚给出定义//PB0、PB1 配置为 GPIO_EXTI（上升沿/下降沿触发）
+//PD2、PD3 配置为 GPIO_Output
+//从机 PD3 ——> 主机 PB0、主机 PD2 ——> 从机 PB1
+#define I2C_EXTI0_Pin GPIO_PIN_0
+#define I2C_EXTI0_GPIO_Port GPIOB
+#define I2C_EXTI1_Pin GPIO_PIN_1
+#define I2C_EXTI1_GPIO_Port GPIOB
+
 #define LEVEL_SHIFT_DAC_Pin GPIO_PIN_4
 #define LEVEL_SHIFT_DAC_GPIO_Port GPIOA
 #define ADC_SPI_MISO_Pin GPIO_PIN_6
 #define ADC_SPI_MISO_GPIO_Port GPIOA
 #define ADC_SPI_MOSI_Pin GPIO_PIN_7
+#define ADC_SPI_CLK_Pin GPIO_PIN_5
 #define ADC_SPI_MOSI_GPIO_Port GPIOA
 #define LIMIT_RESET_Pin GPIO_PIN_11
 #define LIMIT_RESET_GPIO_Port GPIOE
@@ -101,7 +129,6 @@ void Error_Handler(void);
 #define FLASH_MOSI_GPIO_Port GPIOC
 #define LEVEL_SHIFT_OE_Pin GPIO_PIN_0
 #define LEVEL_SHIFT_OE_GPIO_Port GPIOD
-#define ADC_SPI_CLK_Pin GPIO_PIN_3
 #define ADC_SPI_CLK_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */

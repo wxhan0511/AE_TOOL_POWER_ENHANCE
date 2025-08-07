@@ -28,8 +28,8 @@
 #define Flash_TotalSize   (32 * 1024 * 1024)
 #define Flash_SectorSize  (4 * 1024)
 
-#define SF_CS_H()					GPIOE->BSRR = GPIO_PIN_4
-#define SF_CS_L()					GPIOE->BSRR = ((uint32_t)GPIO_PIN_4 << 16U)
+#define SF_CS_H()					GPIOC->BSRR = GPIO_PIN_9
+#define SF_CS_L()					GPIOC->BSRR = ((uint32_t)GPIO_PIN_9 << 16U)
 
 
 #define CMD_AAI       0xAD
@@ -48,7 +48,7 @@
 
 void bsp_flash_erase_sector(uint32_t addr);
 void bsp_flash_erase_chip(void);
-
+uint32_t bsp_flash_read_id(void);
 void bsp_flash_read(uint8_t * p_buf, uint32_t read_addr, uint32_t read_size);
 uint8_t bsp_flash_write(uint8_t* p_buf, uint32_t write_addr, uint16_t write_size);
 
