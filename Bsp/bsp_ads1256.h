@@ -69,7 +69,7 @@ typedef union {
     uint8_t bytes[4];
 } float_bytes_t;
 
-typedef struct {
+typedef struct __attribute__((packed)){
     uint8_t header;
     uint8_t cmd;
     uint8_t power_name;
@@ -77,8 +77,22 @@ typedef struct {
 	union {
 		uint8_t bytes[12];
 		float float_value[3];
-	} value;
+	}value;
 } power_data_frame;
+
+
+typedef struct __attribute__((packed)){
+    uint8_t header;
+    uint8_t cmd;
+    uint8_t power_name;
+    uint8_t gear;
+    uint8_t cmd_status;
+	union {
+		uint8_t bytes[12];
+		float float_value[3];
+	}value;
+} current_data_frame;
+
 
 typedef struct __attribute__((packed)){
     uint8_t header;

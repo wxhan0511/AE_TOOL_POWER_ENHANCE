@@ -12,9 +12,11 @@
 #define CALIBRATION_MAX_VERSION     10
 
 /* W25Q256JVEQ存储地址配置 */
-#define W25Q256_CALIBRATION_START   0x00300000    // 校准数据区起始地址 (3MB位置)
+#define W25Q256_CALIBRATION_START   0x00400000    // 校准数据区起始地址 (3MB位置)
 #define CALIBRATION_MAIN_ADDR       (W25Q256_CALIBRATION_START + 0x0000)     // 主校准数据
 #define CALIBRATION_BACKUP1_ADDR    (W25Q256_CALIBRATION_START + 0x1000)     // 备份 (4KB后)
+
+
 
 /* 扇区大小定义 */
 #define CALIBRATION_SECTOR_SIZE     4096        // W25Q256扇区大小 4KB
@@ -51,6 +53,10 @@ typedef struct
     float elvss_read_gain;          // ELVSS读取增益校准值
     float elvss_current_offset;     // ELVSS电流偏移校准值
     float elvss_current_gain;       // ELVSS电流增益校准值
+
+    float elvss_last_voltage;       
+    float vbat_last_voltage;       
+    float elvdd_last_voltage;       
     
     uint32_t reserved[4];           // 保留字段（用于扩展）
     uint32_t crc32;                 // CRC32校验值（必须放在最后）

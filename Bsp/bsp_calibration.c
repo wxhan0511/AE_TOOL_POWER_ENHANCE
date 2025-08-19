@@ -70,7 +70,7 @@ HAL_StatusTypeDef calibration_verify_crc(calibration_data_t *cal_data)
 {
     uint32_t stored_crc = cal_data->crc32;
     uint32_t calc_crc = calibration_calculate_crc32((uint8_t*)cal_data, 
-                                                   sizeof(calibration_data_t) - sizeof(uint32_t));
+                                                   sizeof(calibration_data_t) - 5*sizeof(uint32_t));
     
     if (stored_crc == calc_crc) {
         return HAL_OK;
@@ -123,42 +123,36 @@ HAL_StatusTypeDef calibration_set_defaults(void)
     cal->timestamp = HAL_GetTick();
 
     // Default VBAT calibration parameters
-    cal->vbat_set_offset = 115.35f;
-    cal->vbat_set_gain = 1.0f;
+    cal->vbat_set_offset = 18884.6;
+    cal->vbat_set_gain = -5.775;
     cal->vbat_read_offset = -66854;
-    cal->vbat_read_gain = 1.0f;
-    cal->vbat_current_offset = -527.0f;
+    cal->vbat_read_gain = 2.5f;
+    cal->vbat_current_offset = -0.527f;
     cal->vbat_current_gain = 1.0f;
 
     // Default ELVDD calibration parameters
-    cal->elvdd_set_offset = 81.25f;
-    cal->elvdd_set_gain = 1.0f;
+    cal->elvdd_set_offset = 21802.9556;
+    cal->elvdd_set_gain = -6.663;
     cal->elvdd_read_offset = 57760;
-    cal->elvdd_read_gain = 1.0f;
-    cal->elvdd_current_offset = -1455.0f;
+    cal->elvdd_read_gain = 2.5f;
+    cal->elvdd_current_offset = -1.455f;
     cal->elvdd_current_gain = 1.0f;
 
     // Default ELVSS calibration parameters
-    cal->elvss_set_offset = -203.75f;
-    cal->elvss_set_gain = 1.0f;
-    cal->elvss_read_offset = -106917;
-    cal->elvss_read_gain = 1.0f;
-    cal->elvss_current_offset = 761.5f;
+    cal->elvss_set_offset = -18190.0;
+    cal->elvss_set_gain = 6.576;
+    cal->elvss_read_offset = 413339.95;
+    cal->elvss_read_gain = -2.59942946f;
+    cal->elvss_current_offset = 0.761f;
     cal->elvss_current_gain = 1.0f;
 
     // Clear reserved fields
     memset(cal->reserved, 0, sizeof(cal->reserved));
 
-    // Calculate and set CRC
-    cal->crc32 = calibration_calculate_crc32((uint8_t*)cal,
-                                             sizeof(calibration_data_t) - sizeof(uint32_t));
-
     // Update manager status
     g_calibration_manager.is_loaded = true;
     g_calibration_manager.is_valid = true;
     g_calibration_manager.last_error = CAL_ERROR_NONE;
-
-    POWER_ENHANCE_INFO("Default calibration parameters set (CRC: 0x%08lX)\r\n", cal->crc32);
     return HAL_OK;
 }
 
@@ -178,7 +172,7 @@ HAL_StatusTypeDef calibration_load(void)
     
     // Copy to calibration data structure
     memcpy(cal, cal_buffer, sizeof(calibration_data_t));
-    
+
     // Check magic number
     if (cal->magic != CALIBRATION_MAGIC) {
         POWER_ENHANCE_INFO("Magic number check failed: 0x%08lX (expected: 0x%08lX)\r\n", 
@@ -216,6 +210,10 @@ HAL_StatusTypeDef calibration_load(void)
     g_calibration_manager.is_valid = true;
     g_calibration_manager.last_error = CAL_ERROR_NONE;
     
+    //完善日志输出
+    POWER_ENHANCE_INFO("elvss_last_voltage:%f\r\n",g_calibration_manager.data.elvss_last_voltage);
+    POWER_ENHANCE_INFO("elvdd_last_voltage:%f\r\n",g_calibration_manager.data.elvdd_last_voltage);
+    POWER_ENHANCE_INFO("vbat_last_voltage:%f\r\n",g_calibration_manager.data.vbat_last_voltage);
     POWER_ENHANCE_INFO("Calibration data loaded successfully (version: %lu, timestamp: %lu, CRC: 0x%08lX)\r\n", 
            cal->version, cal->timestamp, cal->crc32);
     
@@ -235,7 +233,7 @@ HAL_StatusTypeDef calibration_save(void)
     // Update timestamp and CRC
     cal->timestamp = HAL_GetTick();
     cal->crc32 = calibration_calculate_crc32((uint8_t*)cal, 
-                                            sizeof(calibration_data_t) - sizeof(uint32_t));
+                                            sizeof(calibration_data_t) - 5*sizeof(uint32_t));
     
     // Copy data to buffer
     memcpy(cal_buffer, cal, sizeof(calibration_data_t));

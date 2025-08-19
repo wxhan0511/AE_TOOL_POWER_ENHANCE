@@ -31,6 +31,7 @@
 #include "bsp_ads1256.h"
 #include "bsp_mcp4728.h"
 #include "bsp_calibration.h"
+#include "bsp_channel_sel.h"
 
 /* HAL includes */
 #include "i2c.h"
@@ -43,6 +44,7 @@
 
 power_data_frame power_frame;
 set_power_data_frame set_power_frame;
+current_data_frame current_frame;
 
 osSemaphoreId_t i2cSemaphore;
 
@@ -191,11 +193,19 @@ void SlaveRxTask(void *argument)
     }
     else
     {
-      memcpy(&power_frame, rx_buf, sizeof(power_frame));
-      POWER_ENHANCE_DEBUG("I2C Slave received power command: 0x%02X\r\n", power_frame.cmd);
-      switch (power_frame.cmd)
+      uint8_t ADC_channel[3];
+      float IV_data = 0; // 初始化IV_data
+      uint8_t cmd = rx_buf[1]; // 获取指令
+      memset(&power_frame, 0, sizeof(power_frame));
+      memset(&current_frame, 0, sizeof(current_frame));
+      memset(&set_power_frame, 0, sizeof(set_power_frame));
+      
+      POWER_ENHANCE_DEBUG("I2C Slave received power command: 0x%02X\r\n", cmd);
+      switch (cmd)
       {
       case GET_SOFTWARE_ID:
+        memcpy(&power_frame, rx_buf, sizeof(power_frame));
+
         power_frame.cmd_status = success;
         // 填充固件版本信息
         memcpy(&power_frame.value.float_value[0], &sw_version, sizeof(sw_version));
@@ -203,13 +213,16 @@ void SlaveRxTask(void *argument)
 
         break;
       case GET_HARDWARE_ID:
+        memcpy(&power_frame, rx_buf, sizeof(power_frame));
+
         power_frame.cmd_status = success;
         // 填充硬件版本信息
         memcpy(&power_frame.value.float_value[0], &hw_version, sizeof(hw_version));
         memcpy(tx_buf, &power_frame, sizeof(power_frame));
         break;
       case GET_POWER_VOLTAGE: // 获取单路电源电压指令
-      case GET_POWER_CURRENT: // 获取单路电源电流指令
+
+        memcpy(&power_frame, rx_buf, sizeof(power_frame));
 
         // disable interrupts to ensure atomic operation
         __disable_irq();
@@ -230,12 +243,7 @@ void SlaveRxTask(void *argument)
             dev_vol.work_channel = ADC_CH_VBAT;
           }
         }
-        else if (power_frame.cmd == GET_POWER_CURRENT)
-        {
-          if (power_frame.power_name == VBAT) dev_vol.work_channel = ADC_CH_VBAT_I;
-          else if (power_frame.power_name == ELVDD) dev_vol.work_channel = ADC_CH_ELVDD_I;
-          else if (power_frame.power_name == ELVSS) dev_vol.work_channel = ADC_CH_ELVSS_I;
-        }
+      
 
         //sample data from ADS1256
         dev_vol.step_cnt = 6;           
@@ -247,16 +255,16 @@ void SlaveRxTask(void *argument)
             bsp_ads1256_irq_handle(&dev_vol);
           }
         }
-        float IV_data = raw_data_queue_get_data(raw_data_queue_head - 1);
+        IV_data = raw_data_queue_get_data(raw_data_queue_head - 1);
 
+        POWER_ENHANCE_DEBUG("raw IV_data: %f\r\n", IV_data);
         //calibration
         if (power_frame.cmd == GET_POWER_VOLTAGE) 
         {
-          IV_data = IV_data * 1e6 * 2.5;
+          IV_data = IV_data * 1e6;
 
           if (power_frame.power_name == ELVSS)
           {
-            IV_data = -IV_data; // ELVSS电压为负值
             IV_data = g_calibration_manager.data.elvss_read_gain*IV_data + g_calibration_manager.data.elvss_read_offset; 
             
           }
@@ -269,24 +277,7 @@ void SlaveRxTask(void *argument)
             IV_data = g_calibration_manager.data.vbat_read_gain*IV_data + g_calibration_manager.data.vbat_read_offset; // VBAT读取增益校准值
           }
         }
-        else if (power_frame.cmd == GET_POWER_CURRENT)
-        {
-          IV_data = IV_data * 50 *1e4; 
 
-          if (power_frame.power_name == ELVSS)
-          {
-            IV_data = -IV_data; // ELVSS电流为负值
-            IV_data = IV_data * g_calibration_manager.data.elvss_current_gain + g_calibration_manager.data.elvss_current_offset; // ELVSS电流偏移值
-          }
-          else if (power_frame.power_name == ELVDD)
-          {
-            IV_data = IV_data * g_calibration_manager.data.elvdd_current_gain + g_calibration_manager.data.elvdd_current_offset; // ELVDD电流偏移值
-          }
-          else if (power_frame.power_name == VBAT)
-          {
-            IV_data = IV_data * g_calibration_manager.data.vbat_current_gain + g_calibration_manager.data.vbat_current_offset; // VBAT电流偏移值
-          }
-        }
         POWER_ENHANCE_DEBUG("IV_data: %f\r\n", IV_data);
         POWER_ENHANCE_DEBUG("raw_data_queue_get_index: %d\r\n", raw_data_queue_get_index(raw_data_queue_head - 1));
         POWER_ENHANCE_DEBUG("__enable_irq\r\n");
@@ -298,9 +289,110 @@ void SlaveRxTask(void *argument)
         power_frame.cmd_status = success;
         
         memcpy(tx_buf, &power_frame, sizeof(power_frame));
+
+        POWER_ENHANCE_DEBUG("tx_buf[0]: 0x%02X\r\n", tx_buf[0]);
+        POWER_ENHANCE_DEBUG("tx_buf[1]: 0x%02X\r\n", tx_buf[1]);
+        POWER_ENHANCE_DEBUG("tx_buf[2]: 0x%02X\r\n", tx_buf[2]);
+        POWER_ENHANCE_DEBUG("tx_buf[3]: 0x%02X\r\n", tx_buf[3]);
+        POWER_ENHANCE_DEBUG("tx_buf[4]: 0x%02X\r\n", tx_buf[4]);
+        
+        break;
+
+      case GET_POWER_CURRENT: // 获取单路电源电流指令
+
+        memcpy(&current_frame, rx_buf, sizeof(current_frame));
+
+        // disable interrupts to ensure atomic operation
+        __disable_irq();
+
+        //select channel for ADS1256
+        if (current_frame.cmd == GET_POWER_CURRENT)
+        {
+          if (current_frame.power_name == VBAT) 
+          {
+            dev_vol.work_channel = ADC_CH_VBAT_I;
+            if(current_frame.gear == 0) dev_vol.sample_res_gear[ADC_CH_VBAT_I] = GEAR_mA;
+            else  dev_vol.sample_res_gear[ADC_CH_VBAT_I] = GEAR_uA;
+          }
+          else if (current_frame.power_name == ELVDD)
+          {
+            dev_vol.work_channel = ADC_CH_ELVDD_I;
+            if(current_frame.gear == 0) dev_vol.sample_res_gear[ADC_CH_VBAT_I] = GEAR_mA;
+            else  dev_vol.sample_res_gear[ADC_CH_VBAT_I] = GEAR_uA;
+          }
+          else if (current_frame.power_name == ELVSS) 
+          {
+            dev_vol.work_channel = ADC_CH_ELVSS_I;
+            if(current_frame.gear == 0) dev_vol.sample_res_gear[ADC_CH_VBAT_I] = GEAR_mA;
+            else  dev_vol.sample_res_gear[ADC_CH_VBAT_I] = GEAR_uA;            
+
+          }
+        }
+
+        POWER_ENHANCE_DEBUG("current_frame.gear: %d\r\n", current_frame.gear);
+        /* Set sampling gear */
+        bsp_select_sample_gear(dev_vol.sample_res_gear);
+        bsp_ads1256_init(&dev_vol);
+
+        //sample data from ADS1256
+        dev_vol.step_cnt = 6;           
+        for (uint8_t i = 0; i < 7; i++)
+        {
+          while (HAL_GPIO_ReadPin(dev_vol.drdy_group, dev_vol.drdy_pin) == GPIO_PIN_RESET)
+            ;
+          {
+            bsp_ads1256_irq_handle(&dev_vol);
+          }
+        }
+        IV_data = raw_data_queue_get_data(raw_data_queue_head - 1);
+        POWER_ENHANCE_DEBUG("raw IV_data: %f\r\n", IV_data);
+        //calibration
+        if (current_frame.cmd == GET_POWER_CURRENT)
+        {
+          IV_data = IV_data * 500; 
+
+          if (current_frame.power_name == ELVSS)
+          {
+            IV_data = -IV_data; // ELVSS电流为负值
+            IV_data = IV_data * g_calibration_manager.data.elvss_current_gain + g_calibration_manager.data.elvss_current_offset; // ELVSS电流偏移值
+          }
+          else if (current_frame.power_name == ELVDD)
+          {
+            IV_data = IV_data * g_calibration_manager.data.elvdd_current_gain + g_calibration_manager.data.elvdd_current_offset; // ELVDD电流偏移值
+          }
+          else if (current_frame.power_name == VBAT)
+          {
+            IV_data = IV_data * g_calibration_manager.data.vbat_current_gain + g_calibration_manager.data.vbat_current_offset; // VBAT电流偏移值
+          }
+        }
+        POWER_ENHANCE_DEBUG("IV_data: %f\r\n", IV_data);
+        POWER_ENHANCE_DEBUG("raw_data_queue_get_index: %d\r\n", raw_data_queue_get_index(raw_data_queue_head - 1));
+        POWER_ENHANCE_DEBUG("__enable_irq\r\n");
+
+
+
+        __enable_irq();
+        
+        memcpy(&current_frame.value, &IV_data, sizeof(IV_data));
+        
+        current_frame.cmd_status = success;
+        
+        memcpy(tx_buf, &current_frame, sizeof(current_frame));
+
+        if (current_frame.gear == 1) tx_buf[3] = 0x00;
+
+        POWER_ENHANCE_DEBUG("tx_buf[0]: 0x%02X\r\n", tx_buf[0]);
+        POWER_ENHANCE_DEBUG("tx_buf[1]: 0x%02X\r\n", tx_buf[1]);
+        POWER_ENHANCE_DEBUG("tx_buf[2]: 0x%02X\r\n", tx_buf[2]);
+        POWER_ENHANCE_DEBUG("tx_buf[3]: 0x%02X\r\n", tx_buf[3]);
+        POWER_ENHANCE_DEBUG("tx_buf[5]: %f\r\n", *(float *)&tx_buf[5]);
+
         break;
       case GET_3CH_POWER_VOLTAGE: // 获取3路电源电压指令
-      case GET_3CH_POWER_CURRENT: // 获取3路电源电流指令
+        
+      
+        memcpy(&power_frame, rx_buf, sizeof(power_frame));
+
         __disable_irq();
         
         ELVSS_ENABLE();
@@ -316,17 +408,12 @@ void SlaveRxTask(void *argument)
           ADC_channel[1] = ADC_CH_ELVDD;
           ADC_channel[2] = ADC_CH_ELVSS;
         }
-        else
-        {
-          ADC_channel[0] = ADC_CH_VBAT_I;
-          ADC_channel[1] = ADC_CH_ELVDD_I;
-          ADC_channel[2] = ADC_CH_ELVSS_I;
-        }
+
 
         // 从ADC_channel中获取通道进行for循环
         for (uint8_t i = 0; i < 3; i++)
         {
-          osDelay(10); // 延时10ms，确保通道切换稳定
+          osDelay(1000); // 延时1s，确保通道切换稳定
           POWER_ENHANCE_DEBUG("ADC_channel[%d]: %d\r\n", i, ADC_channel[i]);
 
           dev_vol.work_channel = ADC_channel[i];
@@ -345,21 +432,20 @@ void SlaveRxTask(void *argument)
           IV_data = raw_data_queue_get_data(raw_data_queue_head - 1); // 获取VBAT的最新采样数据
           if (power_frame.cmd == GET_3CH_POWER_VOLTAGE) 
           {
-            IV_data = IV_data * 1e6*2.5;
-            
-            if (dev_vol.work_channel == ADC_CH_ELVSS)
+            IV_data = IV_data * 1e6;
+
+            if (i == 2)
             {
-              POWER_ENHANCE_DEBUG("ADC_CH_ELVSS: %d\r\n", ADC_CH_ELVSS);
-              POWER_ENHANCE_DEBUG("dev_vol.work_channel: %d\r\n", dev_vol.work_channel);
-              IV_data = -IV_data; // ELVSS电压为负值
+              IV_data = g_calibration_manager.data.elvss_read_gain*IV_data + g_calibration_manager.data.elvss_read_offset; 
+              
             }
-          }
-          else if (power_frame.cmd == GET_3CH_POWER_CURRENT)
-          {
-            IV_data = IV_data * 50*1e4;
-            if (dev_vol.work_channel == ADC_CH_ELVSS)
+            else if (i == 1) // ELVDD
             {
-              IV_data = -IV_data; // ELVSS电流为负值
+              IV_data = g_calibration_manager.data.elvdd_read_gain*IV_data + g_calibration_manager.data.elvdd_read_offset;
+            }
+            else if (i == 0) // VBAT
+            {
+              IV_data = g_calibration_manager.data.vbat_read_gain*IV_data + g_calibration_manager.data.vbat_read_offset; // VBAT读取增益校准值
             }
           }
           
@@ -380,22 +466,122 @@ void SlaveRxTask(void *argument)
         POWER_ENHANCE_DEBUG("tx_buf[5]: %f\r\n", *(float *)&tx_buf[8]);
         POWER_ENHANCE_DEBUG("tx_buf[6]: %f\r\n", *(float *)&tx_buf[12]);
         break;
+      case GET_3CH_POWER_CURRENT: // 获取3路电源电流指令
+        
+        memcpy(&current_frame, rx_buf, sizeof(current_frame));
+      
+        __disable_irq();
+        
+        ELVSS_ENABLE();
+        ELVDD_ENABLE();
+        VBAT_ENABLE();
+
+        IV_data = 0; // 初始化IV_data
+        // 根据指令类型选择通道
+        if(current_frame.cmd == GET_3CH_POWER_CURRENT)
+        {
+          ADC_channel[0] = ADC_CH_VBAT_I;
+          ADC_channel[1] = ADC_CH_ELVDD_I;
+          ADC_channel[2] = ADC_CH_ELVSS_I;
+        }
+
+        if(current_frame.gear == 0) 
+        {
+          dev_vol.sample_res_gear[ADC_CH_VBAT_I] = GEAR_mA;
+          dev_vol.sample_res_gear[ADC_CH_ELVDD_I] = GEAR_mA;
+          dev_vol.sample_res_gear[ADC_CH_ELVSS_I] = GEAR_mA;
+        }
+        else 
+        {
+          dev_vol.sample_res_gear[ADC_CH_VBAT_I] = GEAR_uA;
+          dev_vol.sample_res_gear[ADC_CH_ELVDD_I] = GEAR_uA;
+          dev_vol.sample_res_gear[ADC_CH_ELVSS_I] = GEAR_uA;
+        }
+
+        /* Set sampling gear */
+        bsp_select_sample_gear(dev_vol.sample_res_gear);
+
+
+        // 从ADC_channel中获取通道进行for循环
+        for (uint8_t i = 0; i < 3; i++)
+        {
+          osDelay(1000); // 延时1s，确保通道切换稳定
+          POWER_ENHANCE_DEBUG("ADC_channel[%d]: %d\r\n", i, ADC_channel[i]);
+
+          dev_vol.work_channel = ADC_channel[i];
+
+          POWER_ENHANCE_DEBUG("dev_vol.work_channel: %d\r\n", dev_vol.work_channel);
+
+          dev_vol.step_cnt = 6;           // 初始化采样step
+          for (uint8_t j = 0; j < 7; j++) // 7次DRAY得到结果
+          {
+            while (HAL_GPIO_ReadPin(dev_vol.drdy_group, dev_vol.drdy_pin) == GPIO_PIN_RESET);
+            bsp_ads1256_irq_handle(&dev_vol); // 处理ADS1256中断
+          }
+
+          dev_vol.work_channel = ADC_channel[i];
+
+          IV_data = raw_data_queue_get_data(raw_data_queue_head - 1); // 获取VBAT的最新采样数据
+          if (current_frame.cmd == GET_3CH_POWER_CURRENT)
+          {
+            IV_data = IV_data * 500; 
+
+            if (current_frame.power_name == ELVSS)
+            {
+              IV_data = -IV_data; // ELVSS电流为负值
+              IV_data = IV_data * g_calibration_manager.data.elvss_current_gain + g_calibration_manager.data.elvss_current_offset; // ELVSS电流偏移值
+            }
+            else if (current_frame.power_name == ELVDD)
+            {
+              IV_data = IV_data * g_calibration_manager.data.elvdd_current_gain + g_calibration_manager.data.elvdd_current_offset; // ELVDD电流偏移值
+            }
+            else if (current_frame.power_name == VBAT)
+            {
+              IV_data = IV_data * g_calibration_manager.data.vbat_current_gain + g_calibration_manager.data.vbat_current_offset; // VBAT电流偏移值
+            }
+          }
+          
+          
+
+          POWER_ENHANCE_DEBUG("raw_data_queue_head: %d\r\n", raw_data_queue_head);
+          POWER_ENHANCE_DEBUG("IV_data: %f\r\n", IV_data);
+          POWER_ENHANCE_DEBUG("raw_data_queue_get_index: %d\r\n", raw_data_queue_get_index(raw_data_queue_head - 1));
+          memcpy(&current_frame.value.float_value[i], &IV_data, sizeof(IV_data));
+        }
+        __enable_irq();
+        current_frame.cmd_status = success;
+        memcpy(tx_buf, &current_frame, sizeof(current_frame));
+        if (current_frame.gear == 1) tx_buf[3] = 0x00;
+        POWER_ENHANCE_DEBUG("tx_buf[0]: 0x%02X\r\n", tx_buf[0]);
+        POWER_ENHANCE_DEBUG("tx_buf[1]: 0x%02X\r\n", tx_buf[1]);
+        POWER_ENHANCE_DEBUG("tx_buf[2]: 0x%02X\r\n", tx_buf[2]);
+        POWER_ENHANCE_DEBUG("tx_buf[3]: 0x%02X\r\n", tx_buf[3]);
+        POWER_ENHANCE_DEBUG("tx_buf[4]: %f\r\n", *(float *)&tx_buf[4]);
+        POWER_ENHANCE_DEBUG("tx_buf[5]: %f\r\n", *(float *)&tx_buf[8]);
+        POWER_ENHANCE_DEBUG("tx_buf[6]: %f\r\n", *(float *)&tx_buf[12]);
+        break;
 
       case SET_POWER_VOLTAGE:         // 设定电源电压
-        if(power_frame.power_name == VBAT)
-        {
-          VBAT_ENABLE();
 
-          memcpy(&set_power_frame, rx_buf, sizeof(set_power_frame));
+        memcpy(&set_power_frame, rx_buf, sizeof(set_power_frame));
+
+        if(set_power_frame.power_name == VBAT)
+        {
+          VBAT_DISABLE();
+
           POWER_ENHANCE_DEBUG("target VBAT: %f\r\n", set_power_frame.value.float_value[0]);
 
-          //K*vi = (19000 - (Vo + bias))/5787
-          set_power_frame.value.float_value[0] = ((19000 - (set_power_frame.value.float_value[0] + g_calibration_manager.data.vbat_set_offset)) / (5787))*1e3; // 将电压值转换为mV单位
-          set_power_frame.value.float_value[0] = set_power_frame.value.float_value[0]/g_calibration_manager.data.vbat_set_gain;
+          
+          set_power_frame.value.float_value[0] = (set_power_frame.value.float_value[0] - g_calibration_manager.data.vbat_set_offset)/g_calibration_manager.data.vbat_set_gain; 
+          
           POWER_ENHANCE_DEBUG("vi: %f\r\n", set_power_frame.value.float_value[0]);
           POWER_ENHANCE_DEBUG("vbat_set_offset: %f\r\n", g_calibration_manager.data.vbat_set_offset);
-
-
+          POWER_ENHANCE_DEBUG("vbat_set_gain: %f\r\n", g_calibration_manager.data.vbat_set_gain);
+          
+          //save last voltage
+          g_calibration_manager.data.vbat_last_voltage = set_power_frame.value.float_value[0];
+          calibration_save();
+          
           //float to uint16_t
           dac_dev.val[0] = float_to_uint16_round(set_power_frame.value.float_value[0]);
           POWER_ENHANCE_DEBUG("dac_dev.val[0]: %d\r\n", dac_dev.val[0]);
@@ -406,21 +592,23 @@ void SlaveRxTask(void *argument)
           {
               POWER_ENHANCE_DEBUG("bsp_dac_single_voltage_set channel 0 VBAT failed\r\n");
           }
+          osDelay(500);
+          VBAT_ENABLE(); // 重新使能VBAT
         }
-        else if(power_frame.power_name == ELVDD)
+        else if(set_power_frame.power_name == ELVDD)
         {
-          ELVDD_ENABLE();
+          ELVDD_DISABLE();
 
-          memcpy(&set_power_frame, rx_buf, sizeof(set_power_frame));
           POWER_ENHANCE_DEBUG("target ELVDD: %f\r\n", set_power_frame.value.float_value[0]);
           
+          set_power_frame.value.float_value[0] = (set_power_frame.value.float_value[0] - g_calibration_manager.data.elvdd_set_offset)/g_calibration_manager.data.elvdd_set_gain; 
           
-          //k*vi = (21660 - (Vo + bias))/6576
-          set_power_frame.value.float_value[0] = (21660 - (set_power_frame.value.float_value[0] - g_calibration_manager.data.elvdd_set_offset)) / 6576 * 1e3; // 将电压值转换为mV单位
-          set_power_frame.value.float_value[0] = set_power_frame.value.float_value[0]/g_calibration_manager.data.elvdd_set_gain;
           POWER_ENHANCE_DEBUG("vi: %f\r\n", set_power_frame.value.float_value[0]);
           POWER_ENHANCE_DEBUG("elvdd_set_offset: %f\r\n", g_calibration_manager.data.elvdd_set_offset);
-          
+          POWER_ENHANCE_DEBUG("elvdd_set_gain: %f\r\n", g_calibration_manager.data.elvdd_set_gain);
+          //save last voltage
+          g_calibration_manager.data.elvdd_last_voltage = set_power_frame.value.float_value[0];
+          calibration_save();
           //float to uint16_t
           dac_dev.val[1] = float_to_uint16_round(set_power_frame.value.float_value[0]);
 
@@ -430,21 +618,25 @@ void SlaveRxTask(void *argument)
           {
               POWER_ENHANCE_DEBUG("bsp_dac_single_voltage_set channel 1 ELVDD failed\r\n");
           }
+          osDelay(500);
+          ELVDD_ENABLE(); // 重新使能ELVDD
         }
-        else if(power_frame.power_name == ELVSS)
+        else if(set_power_frame.power_name == ELVSS)
         {
-          ELVSS_ENABLE();
+          ELVSS_DISABLE();
 
-          memcpy(&set_power_frame, rx_buf, sizeof(set_power_frame));
+          set_power_frame.value.float_value[0] = -set_power_frame.value.float_value[0]; // ELVSS电压为负值
           POWER_ENHANCE_DEBUG("target ELVSS: %f\r\n", set_power_frame.value.float_value[0]);
           
-          //k*vi = (21675- (Vo + bias))/7930
-          set_power_frame.value.float_value[0] = (21675 - (set_power_frame.value.float_value[0] + g_calibration_manager.data.elvss_set_offset)) / 7930*1e3; // 将电压值转换为mV单位
-          set_power_frame.value.float_value[0] = set_power_frame.value.float_value[0]/g_calibration_manager.data.elvss_set_gain;
-          POWER_ENHANCE_DEBUG("ELVSS_bias: %f\r\n", g_calibration_manager.data.elvss_set_offset);
+          set_power_frame.value.float_value[0] = (set_power_frame.value.float_value[0] - g_calibration_manager.data.elvss_set_offset)/g_calibration_manager.data.elvss_set_gain; 
+          
           POWER_ENHANCE_DEBUG("vi: %f\r\n", set_power_frame.value.float_value[0]);
-          
-          
+          POWER_ENHANCE_DEBUG("elvss_set_offset: %f\r\n", g_calibration_manager.data.elvss_set_offset);
+          POWER_ENHANCE_DEBUG("elvss_set_gain: %f\r\n", g_calibration_manager.data.elvss_set_gain);
+          //save last voltage
+          g_calibration_manager.data.elvss_last_voltage = set_power_frame.value.float_value[0];
+          calibration_save();
+
           //float to uint16_t
           dac_dev.val[2] = float_to_uint16_round(set_power_frame.value.float_value[0]);
 
@@ -454,11 +646,31 @@ void SlaveRxTask(void *argument)
           {
               POWER_ENHANCE_DEBUG("bsp_dac_single_voltage_set channel 2 ELVSS failed\r\n");
           }
+          osDelay(500);
+          ELVSS_ENABLE(); // 重新使能ELVSS
         }
+
+        memcpy(&power_frame, &set_power_frame, sizeof(set_power_frame));
+        power_frame.cmd_status = success;
+        memcpy(tx_buf, &power_frame, sizeof(power_frame));
+        
+
+        POWER_ENHANCE_DEBUG("tx_buf[0]: 0x%02X\r\n", tx_buf[0]);
+        POWER_ENHANCE_DEBUG("tx_buf[1]: 0x%02X\r\n", tx_buf[1]);
+        POWER_ENHANCE_DEBUG("tx_buf[2]: 0x%02X\r\n", tx_buf[2]);
+        POWER_ENHANCE_DEBUG("tx_buf[3]: 0x%02X\r\n", tx_buf[3]);
+        POWER_ENHANCE_DEBUG("tx_buf[4]: %f\r\n", *(float *)&tx_buf[4]);
+        POWER_ENHANCE_DEBUG("tx_buf[5]: %f\r\n", *(float *)&tx_buf[8]);
+        POWER_ENHANCE_DEBUG("tx_buf[6]: %f\r\n", *(float *)&tx_buf[12]);
         break;
       case FACTORY_SETTING:           // 限流设定
         memcpy(&set_power_frame, rx_buf, sizeof(set_power_frame));
-        POWER_ENHANCE_DEBUG("Lim_DAP电压值: %f\r\n", set_power_frame.value.float_value[0]);
+        
+        //报警电流=设定电压*5/6（单位A)
+        set_power_frame.value.float_value[0] = set_power_frame.value.float_value[0]*5/6;
+
+        POWER_ENHANCE_DEBUG("warn current: %f mA\r\n", set_power_frame.value.float_value[0]);
+
         // 将电压值转换为uint16_t
         dac_dev.val[3] = float_to_uint16_round(set_power_frame.value.float_value[0]);
         POWER_ENHANCE_DEBUG("Lim_DAP: %d\r\n", dac_dev.val[3]);
@@ -468,9 +680,36 @@ void SlaveRxTask(void *argument)
         {
           POWER_ENHANCE_DEBUG("bsp_dac_single_voltage_set channel 3 Lim_DAP_status failed\r\n");
         }
+
+        memcpy(tx_buf, &set_power_frame, sizeof(set_power_frame));
+
+        POWER_ENHANCE_DEBUG("tx_buf[0]: 0x%02X\r\n", tx_buf[0]);
+        POWER_ENHANCE_DEBUG("tx_buf[1]: 0x%02X\r\n", tx_buf[1]);
+        POWER_ENHANCE_DEBUG("tx_buf[2]: 0x%02X\r\n", tx_buf[2]);
+        POWER_ENHANCE_DEBUG("tx_buf[3]: 0x%02X\r\n", tx_buf[3]);
+        POWER_ENHANCE_DEBUG("tx_buf[4]: %f\r\n", *(float *)&tx_buf[4]);
+        POWER_ENHANCE_DEBUG("tx_buf[5]: %f\r\n", *(float *)&tx_buf[8]);
+        POWER_ENHANCE_DEBUG("tx_buf[6]: %f\r\n", *(float *)&tx_buf[12]);
+
         break;
       case POWER_ON_SEQUENCE_SETTING: // 上电时序设定
-        POWER_ENHANCE_DEBUG("power_name: %d\r\n", power_frame.power_name);
+        memcpy(&power_frame, rx_buf, sizeof(power_frame));
+        ELVDD_DISABLE();
+        ELVSS_DISABLE();
+        VBAT_DISABLE();
+        
+        dac_dev.val[0] = float_to_uint16_round(g_calibration_manager.data.elvdd_last_voltage);
+        dac_dev.val[2] = float_to_uint16_round(g_calibration_manager.data.vbat_last_voltage);
+        dac_dev.val[1] = float_to_uint16_round(g_calibration_manager.data.elvss_last_voltage);
+        //set vi
+        bsp_dac_single_voltage_set(&dac_dev, 2, dac_dev.val[2], 0);
+        bsp_dac_single_voltage_set(&dac_dev, 1, dac_dev.val[1], 0);
+        bsp_dac_single_voltage_set(&dac_dev, 0, dac_dev.val[0], 0);
+
+        POWER_ENHANCE_DEBUG("VBAT last voltage: %d\r\n", dac_dev.val[2]);
+        POWER_ENHANCE_DEBUG("ELVDD last voltage: %d\r\n", dac_dev.val[0]);
+        POWER_ENHANCE_DEBUG("ELVSS last voltage: %d\r\n", dac_dev.val[1]);
+        osDelay(500);
         if (power_frame.power_name & 0x01) 
         {
           HAL_GPIO_WritePin(VBAT_EN_GPIO_Port, VBAT_EN_Pin, GPIO_PIN_SET);// bit0

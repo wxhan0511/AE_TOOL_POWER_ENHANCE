@@ -83,11 +83,20 @@ void bsp_init()
     bsp_print_version_info();
 
     MX_CRC_Init();
+    HAL_Delay(1000);
 
-    calibration_set_defaults();
-    calibration_save();
+     /* Erase chip */
+    // bsp_flash_erase_chip();
+    // POWER_ENHANCE_INFO("Flash chip erase completed\r\n");
+    // calibration_set_defaults();
+    // calibration_save();
     calibration_load();
 
+    
+    //LIMIT_RESET_Pin给个上升沿
+    HAL_GPIO_WritePin(LIMIT_RESET_GPIO_Port, LIMIT_RESET_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LIMIT_RESET_GPIO_Port, LIMIT_RESET_Pin, GPIO_PIN_SET);
+    
     //close the power control pins
     ELVSS_DISABLE();
     ELVDD_DISABLE();
@@ -97,6 +106,16 @@ void bsp_init()
 
     bsp_dac_init(&dac_dev);
 
+    dac_dev.val[3] = 1800; // Lim_DAP
+    BSP_STATUS Lim_DAP_status = bsp_dac_single_voltage_set(&dac_dev, 3, dac_dev.val[3], 0);
+
+
+    //
+    bsp_dac_single_voltage_set(&dac_dev, 0, 3300, 0);
+    bsp_dac_single_voltage_set(&dac_dev, 1, 3300, 0);
+    bsp_dac_single_voltage_set(&dac_dev, 2, 3300, 0);
+    POWER_ENHANCE_INFO("Lim_DAP initial voltage: %d mV\r\n", dac_dev.val[3]);
+    
     POWER_ENHANCE_INFO("------------- bsp init finish -------------\r\n");
 }
 
