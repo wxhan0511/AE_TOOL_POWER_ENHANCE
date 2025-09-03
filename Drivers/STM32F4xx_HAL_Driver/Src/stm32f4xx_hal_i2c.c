@@ -299,7 +299,7 @@
 
 /* Includes ------------------------------------------------------------------*/
 #include "stm32f4xx_hal.h"
-
+#include "stdio.h"
 /** @addtogroup STM32F4xx_HAL_Driver
   * @{
   */
@@ -1533,6 +1533,7 @@ HAL_StatusTypeDef HAL_I2C_Slave_Receive(I2C_HandleTypeDef *hi2c, uint8_t *pData,
     if ((pData == NULL) || (Size == (uint16_t)0))
     {
       return HAL_ERROR;
+      printf("1\r\n");
     }
 
     /* Process Locked */
@@ -1565,6 +1566,7 @@ HAL_StatusTypeDef HAL_I2C_Slave_Receive(I2C_HandleTypeDef *hi2c, uint8_t *pData,
     if (I2C_WaitOnFlagUntilTimeout(hi2c, I2C_FLAG_ADDR, RESET, Timeout, tickstart) != HAL_OK)
     {
       return HAL_ERROR;
+      
     }
 
     /* Clear ADDR flag */
@@ -1610,7 +1612,6 @@ HAL_StatusTypeDef HAL_I2C_Slave_Receive(I2C_HandleTypeDef *hi2c, uint8_t *pData,
     {
       /* Disable Address Acknowledge */
       CLEAR_BIT(hi2c->Instance->CR1, I2C_CR1_ACK);
-
       return HAL_ERROR;
     }
 

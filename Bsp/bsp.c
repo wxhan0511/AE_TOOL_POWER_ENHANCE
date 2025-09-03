@@ -37,6 +37,7 @@ static HAL_StatusTypeDef bsp_init_adc_system(void);
 static HAL_StatusTypeDef bsp_init_dac_system(void);
 static void bsp_init_power_control(void);
 static void bsp_init_interrupts(void);
+static void level_shift_enable(void);
 
 
 /**
@@ -87,7 +88,9 @@ void bsp_init()
 
      /* Erase chip */
     // bsp_flash_erase_chip();
-    // POWER_ENHANCE_INFO("Flash chip erase completed\r\n");
+    // RA_INFO("Flash chip erase completed\r\n");
+    
+    
     // calibration_set_defaults();
     // calibration_save();
     calibration_load();
@@ -111,12 +114,10 @@ void bsp_init()
 
 
     //
-    bsp_dac_single_voltage_set(&dac_dev, 0, 3300, 0);
-    bsp_dac_single_voltage_set(&dac_dev, 1, 3300, 0);
-    bsp_dac_single_voltage_set(&dac_dev, 2, 3300, 0);
-    POWER_ENHANCE_INFO("Lim_DAP initial voltage: %d mV\r\n", dac_dev.val[3]);
+
+    RA_INFO("Lim_DAP initial voltage: %d mV\r\n", dac_dev.val[3]);
     
-    POWER_ENHANCE_INFO("------------- bsp init finish -------------\r\n");
+    RA_INFO("------------- bsp init finish -------------\r\n");
 }
 
 
@@ -126,16 +127,16 @@ void bsp_init()
  */
 static void bsp_print_version_info(void)
 {
-    POWER_ENHANCE_INFO("================================================\r\n");
-    POWER_ENHANCE_INFO("AE Power Enhancement Board System Information\r\n");
-    POWER_ENHANCE_INFO("================================================\r\n");
-    POWER_ENHANCE_INFO("Firmware Name: %s\r\n", fw_name);
-    POWER_ENHANCE_INFO("Software Version: %d.%d.%d.%d\r\n", 
+    RA_INFO("================================================\r\n");
+    RA_INFO("AE Power Enhancement Board System Information\r\n");
+    RA_INFO("================================================\r\n");
+    RA_INFO("Firmware Name: %s\r\n", fw_name);
+    RA_INFO("Software Version: %d.%d.%d.%d\r\n", 
                        sw_version[0], sw_version[1], sw_version[2], sw_version[3]);
-    POWER_ENHANCE_INFO("Hardware Name: %s\r\n", hw_name);
-    POWER_ENHANCE_INFO("Hardware Version: %d.%d.%d.%d\r\n", 
+    RA_INFO("Hardware Name: %s\r\n", hw_name);
+    RA_INFO("Hardware Version: %d.%d.%d.%d\r\n", 
                        hw_version[0], hw_version[1], hw_version[2], hw_version[3]);
-    POWER_ENHANCE_INFO("================================================\r\n");
+    RA_INFO("================================================\r\n");
 }
 
 /**
@@ -162,10 +163,22 @@ static HAL_StatusTypeDef bsp_init_adc_system(void)
     /* Set sampling gear */
     bsp_select_sample_gear(dev_vol.sample_res_gear);
 
+
+
     //ADC_DRDY_Pin:PA3--EXTI3
     HAL_NVIC_EnableIRQ(EXTI3_IRQn);
     
-    POWER_ENHANCE_INFO("------------- bsp init ads1256 finish -------------\r\n");
+    RA_INFO("------------- bsp init ads1256 finish -------------\r\n");
+}
+
+/**
+ * @brief Enable level shifter output
+ * @retval None
+ */
+static void level_shift_enable(void)
+{
+    // Enable level shifter output  
+    HAL_GPIO_WritePin(LEVEL_SHIFT_OE_GPIO_Port,LEVEL_SHIFT_OE_Pin, GPIO_PIN_SET);
 }
 
 /* Optional: Flash test function (currently disabled) */
@@ -176,7 +189,7 @@ static HAL_StatusTypeDef bsp_init_adc_system(void)
  */
 static void bsp_test_spi_flash(void)
 {
-    POWER_ENHANCE_INFO("Starting SPI Flash test...\r\n");
+    RA_INFO("Starting SPI Flash test...\r\n");
     
     uint8_t write_data[256] = {0};
     uint8_t read_data[256] = {0};
@@ -188,38 +201,38 @@ static void bsp_test_spi_flash(void)
     
     /* Erase chip */
     bsp_flash_erase_chip();
-    POWER_ENHANCE_INFO("Flash chip erase completed\r\n");
+    RA_INFO("Flash chip erase completed\r\n");
     
     /* Read 256 bytes from SPI Flash */
     bsp_flash_read(read_data, 0x00000000, 256);
-    POWER_ENHANCE_INFO("Flash read completed\r\n");
+    RA_INFO("Flash read completed\r\n");
     
     /* Print read data */
     for (uint32_t i = 0; i < 256; i++) {
-        POWER_ENHANCE_INFO("%02X ", read_data[i]);
+        RA_INFO("%02X ", read_data[i]);
         if ((i + 1) % 16 == 0) {
-            POWER_ENHANCE_INFO("\r\n");
+            RA_INFO("\r\n");
         }
     }
     
     /* Write 256 bytes to SPI Flash */
-    POWER_ENHANCE_INFO("Flash write start\r\n");
+    RA_INFO("Flash write start\r\n");
     BSP_STATUS status = bsp_flash_write(write_data, 0x00000000, 256);
     if (status != BSP_OK) {
-        POWER_ENHANCE_ERROR("Flash write failed\r\n");
+        RA_ERROR("Flash write failed\r\n");
     } else {
-        POWER_ENHANCE_INFO("Flash write succeeded\r\n");
+        RA_INFO("Flash write succeeded\r\n");
     }
     
     /* Read back and verify */
     bsp_flash_read(read_data, 0x00000000, 256);
-    POWER_ENHANCE_INFO("Flash read verification completed\r\n");
+    RA_INFO("Flash read verification completed\r\n");
     
     /* Print verification data */
     for (uint32_t i = 0; i < 256; i++) {
-        POWER_ENHANCE_INFO("%02X ", read_data[i]);
+        RA_INFO("%02X ", read_data[i]);
         if ((i + 1) % 16 == 0) {
-            POWER_ENHANCE_INFO("\r\n");
+            RA_INFO("\r\n");
         }
     }
 }

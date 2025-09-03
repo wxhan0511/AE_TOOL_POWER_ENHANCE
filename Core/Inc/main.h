@@ -58,19 +58,19 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define POWER_ENHANCE_DEBUG_ENABLE 1 // 开启电源增强调试输出
-#if POWER_ENHANCE_DEBUG_ENABLE
-    #define POWER_ENHANCE_PRINTF(fmt, ...)  printf("[POWER_ENHANCE] " fmt, ##__VA_ARGS__)
-    #define POWER_ENHANCE_INFO(fmt, ...)    printf("[POWER_ENHANCE][INFO] " fmt, ##__VA_ARGS__)
-    #define POWER_ENHANCE_WARN(fmt, ...)    printf("[POWER_ENHANCE][WARN] " fmt, ##__VA_ARGS__)
-    #define POWER_ENHANCE_ERROR(fmt, ...)   printf("[POWER_ENHANCE][ERROR] " fmt, ##__VA_ARGS__)
-    #define POWER_ENHANCE_DEBUG(fmt, ...)   printf("[POWER_ENHANCE][DEBUG] " fmt, ##__VA_ARGS__)
+#define RA_DEBUG_ENABLE 1 // 开启调试输出
+#if RA_DEBUG_ENABLE
+    #define RA_PRINTF(fmt, ...)  printf("[POWER_ENHANCE] " fmt, ##__VA_ARGS__)
+    #define RA_INFO(fmt, ...)    printf("[POWER_ENHANCE][INFO] " fmt, ##__VA_ARGS__)
+    #define RA_WARN(fmt, ...)    printf("[POWER_ENHANCE][WARN] " fmt, ##__VA_ARGS__)
+    #define RA_ERROR(fmt, ...)   printf("[POWER_ENHANCE][ERROR] " fmt, ##__VA_ARGS__)
+    #define RA_DEBUG(fmt, ...)   printf("[POWER_ENHANCE][DEBUG] " fmt, ##__VA_ARGS__)
 #else
-    #define POWER_ENHANCE_PRINTF(fmt, ...)  do {} while(0)
-    #define POWER_ENHANCE_INFO(fmt, ...)    do {} while(0)
-    #define POWER_ENHANCE_WARN(fmt, ...)    do {} while(0)
-    #define POWER_ENHANCE_ERROR(fmt, ...)   do {} while(0)
-    #define POWER_ENHANCE_DEBUG(fmt, ...)   do {} while(0)
+    #define RA_PRINTF(fmt, ...)  do {} while(0)
+    #define RA_INFO(fmt, ...)    do {} while(0)
+    #define RA_WARN(fmt, ...)    do {} while(0)
+    #define RA_ERROR(fmt, ...)   do {} while(0)
+    #define RA_DEBUG(fmt, ...)   do {} while(0)
 #endif
 
 #define ELVDD_EN_Pin GPIO_PIN_2
@@ -91,7 +91,8 @@ void Error_Handler(void);
 #define ADC_SPI_CS_GPIO_Port GPIOA
 #define ADC_DRDY_Pin GPIO_PIN_3
 #define ADC_DRDY_GPIO_Port GPIOA
-
+#define LDAC_Pin GPIO_PIN_11
+#define LDAC_Port GPIOA
 #define I2C_SYNC_Pin GPIO_PIN_8
 #define I2C_SYNC_GPIO_Port GPIOD
 //i2c中断引脚给出定义//PB0、PB1 配置为 GPIO_EXTI（上升沿/下降沿触发）

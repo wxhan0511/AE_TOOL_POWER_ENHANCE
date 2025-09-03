@@ -189,7 +189,7 @@ void SlaveRxTask(void *argument)
     HAL_StatusTypeDef ret = HAL_I2C_Slave_Receive(&hi2c2, rx_buf, 32, 1000); // 获取指令
     if (ret != HAL_OK)
     {
-      //POWER_ENHANCE_INFO("I2C Slave not receive power command!\r\n");
+      //RA_INFO("I2C Slave not receive power command!\r\n");
     }
     else
     {
@@ -200,7 +200,7 @@ void SlaveRxTask(void *argument)
       memset(&current_frame, 0, sizeof(current_frame));
       memset(&set_power_frame, 0, sizeof(set_power_frame));
       
-      POWER_ENHANCE_DEBUG("I2C Slave received power command: 0x%02X\r\n", cmd);
+      RA_DEBUG("I2C Slave received power command: 0x%02X\r\n", cmd);
       switch (cmd)
       {
       case GET_SOFTWARE_ID:
@@ -257,7 +257,7 @@ void SlaveRxTask(void *argument)
         }
         IV_data = raw_data_queue_get_data(raw_data_queue_head - 1);
 
-        POWER_ENHANCE_DEBUG("raw IV_data: %f\r\n", IV_data);
+        RA_DEBUG("raw IV_data: %f\r\n", IV_data);
         //calibration
         if (power_frame.cmd == GET_POWER_VOLTAGE) 
         {
@@ -278,9 +278,9 @@ void SlaveRxTask(void *argument)
           }
         }
 
-        POWER_ENHANCE_DEBUG("IV_data: %f\r\n", IV_data);
-        POWER_ENHANCE_DEBUG("raw_data_queue_get_index: %d\r\n", raw_data_queue_get_index(raw_data_queue_head - 1));
-        POWER_ENHANCE_DEBUG("__enable_irq\r\n");
+        RA_DEBUG("IV_data: %f\r\n", IV_data);
+        RA_DEBUG("raw_data_queue_get_index: %d\r\n", raw_data_queue_get_index(raw_data_queue_head - 1));
+        RA_DEBUG("__enable_irq\r\n");
 
         __enable_irq();
         
@@ -290,11 +290,11 @@ void SlaveRxTask(void *argument)
         
         memcpy(tx_buf, &power_frame, sizeof(power_frame));
 
-        POWER_ENHANCE_DEBUG("tx_buf[0]: 0x%02X\r\n", tx_buf[0]);
-        POWER_ENHANCE_DEBUG("tx_buf[1]: 0x%02X\r\n", tx_buf[1]);
-        POWER_ENHANCE_DEBUG("tx_buf[2]: 0x%02X\r\n", tx_buf[2]);
-        POWER_ENHANCE_DEBUG("tx_buf[3]: 0x%02X\r\n", tx_buf[3]);
-        POWER_ENHANCE_DEBUG("tx_buf[4]: 0x%02X\r\n", tx_buf[4]);
+        RA_DEBUG("tx_buf[0]: 0x%02X\r\n", tx_buf[0]);
+        RA_DEBUG("tx_buf[1]: 0x%02X\r\n", tx_buf[1]);
+        RA_DEBUG("tx_buf[2]: 0x%02X\r\n", tx_buf[2]);
+        RA_DEBUG("tx_buf[3]: 0x%02X\r\n", tx_buf[3]);
+        RA_DEBUG("tx_buf[4]: 0x%02X\r\n", tx_buf[4]);
         
         break;
 
@@ -329,7 +329,7 @@ void SlaveRxTask(void *argument)
           }
         }
 
-        POWER_ENHANCE_DEBUG("current_frame.gear: %d\r\n", current_frame.gear);
+        RA_DEBUG("current_frame.gear: %d\r\n", current_frame.gear);
         /* Set sampling gear */
         bsp_select_sample_gear(dev_vol.sample_res_gear);
         bsp_ads1256_init(&dev_vol);
@@ -345,7 +345,7 @@ void SlaveRxTask(void *argument)
           }
         }
         IV_data = raw_data_queue_get_data(raw_data_queue_head - 1);
-        POWER_ENHANCE_DEBUG("raw IV_data: %f\r\n", IV_data);
+        RA_DEBUG("raw IV_data: %f\r\n", IV_data);
         //calibration
         if (current_frame.cmd == GET_POWER_CURRENT)
         {
@@ -365,9 +365,9 @@ void SlaveRxTask(void *argument)
             IV_data = IV_data * g_calibration_manager.data.vbat_current_gain + g_calibration_manager.data.vbat_current_offset; // VBAT电流偏移值
           }
         }
-        POWER_ENHANCE_DEBUG("IV_data: %f\r\n", IV_data);
-        POWER_ENHANCE_DEBUG("raw_data_queue_get_index: %d\r\n", raw_data_queue_get_index(raw_data_queue_head - 1));
-        POWER_ENHANCE_DEBUG("__enable_irq\r\n");
+        RA_DEBUG("IV_data: %f\r\n", IV_data);
+        RA_DEBUG("raw_data_queue_get_index: %d\r\n", raw_data_queue_get_index(raw_data_queue_head - 1));
+        RA_DEBUG("__enable_irq\r\n");
 
 
 
@@ -381,11 +381,11 @@ void SlaveRxTask(void *argument)
 
         if (current_frame.gear == 1) tx_buf[3] = 0x00;
 
-        POWER_ENHANCE_DEBUG("tx_buf[0]: 0x%02X\r\n", tx_buf[0]);
-        POWER_ENHANCE_DEBUG("tx_buf[1]: 0x%02X\r\n", tx_buf[1]);
-        POWER_ENHANCE_DEBUG("tx_buf[2]: 0x%02X\r\n", tx_buf[2]);
-        POWER_ENHANCE_DEBUG("tx_buf[3]: 0x%02X\r\n", tx_buf[3]);
-        POWER_ENHANCE_DEBUG("tx_buf[5]: %f\r\n", *(float *)&tx_buf[5]);
+        RA_DEBUG("tx_buf[0]: 0x%02X\r\n", tx_buf[0]);
+        RA_DEBUG("tx_buf[1]: 0x%02X\r\n", tx_buf[1]);
+        RA_DEBUG("tx_buf[2]: 0x%02X\r\n", tx_buf[2]);
+        RA_DEBUG("tx_buf[3]: 0x%02X\r\n", tx_buf[3]);
+        RA_DEBUG("tx_buf[5]: %f\r\n", *(float *)&tx_buf[5]);
 
         break;
       case GET_3CH_POWER_VOLTAGE: // 获取3路电源电压指令
@@ -414,11 +414,11 @@ void SlaveRxTask(void *argument)
         for (uint8_t i = 0; i < 3; i++)
         {
           osDelay(1000); // 延时1s，确保通道切换稳定
-          POWER_ENHANCE_DEBUG("ADC_channel[%d]: %d\r\n", i, ADC_channel[i]);
+          RA_DEBUG("ADC_channel[%d]: %d\r\n", i, ADC_channel[i]);
 
           dev_vol.work_channel = ADC_channel[i];
 
-          POWER_ENHANCE_DEBUG("dev_vol.work_channel: %d\r\n", dev_vol.work_channel);
+          RA_DEBUG("dev_vol.work_channel: %d\r\n", dev_vol.work_channel);
 
           dev_vol.step_cnt = 6;           // 初始化采样step
           for (uint8_t j = 0; j < 7; j++) // 7次DRAY得到结果
@@ -449,22 +449,22 @@ void SlaveRxTask(void *argument)
             }
           }
           
-          POWER_ENHANCE_DEBUG("raw_data_queue_head: %d\r\n", raw_data_queue_head);
-          POWER_ENHANCE_DEBUG("IV_data: %f\r\n", IV_data);
-          POWER_ENHANCE_DEBUG("raw_data_queue_get_index: %d\r\n", raw_data_queue_get_index(raw_data_queue_head - 1));
+          RA_DEBUG("raw_data_queue_head: %d\r\n", raw_data_queue_head);
+          RA_DEBUG("IV_data: %f\r\n", IV_data);
+          RA_DEBUG("raw_data_queue_get_index: %d\r\n", raw_data_queue_get_index(raw_data_queue_head - 1));
           memcpy(&power_frame.value.float_value[i], &IV_data, sizeof(IV_data));
         }
         __enable_irq();
         power_frame.cmd_status = success;
         memcpy(tx_buf, &power_frame, sizeof(power_frame));
 
-        POWER_ENHANCE_DEBUG("tx_buf[0]: 0x%02X\r\n", tx_buf[0]);
-        POWER_ENHANCE_DEBUG("tx_buf[1]: 0x%02X\r\n", tx_buf[1]);
-        POWER_ENHANCE_DEBUG("tx_buf[2]: 0x%02X\r\n", tx_buf[2]);
-        POWER_ENHANCE_DEBUG("tx_buf[3]: 0x%02X\r\n", tx_buf[3]);
-        POWER_ENHANCE_DEBUG("tx_buf[4]: %f\r\n", *(float *)&tx_buf[4]);
-        POWER_ENHANCE_DEBUG("tx_buf[5]: %f\r\n", *(float *)&tx_buf[8]);
-        POWER_ENHANCE_DEBUG("tx_buf[6]: %f\r\n", *(float *)&tx_buf[12]);
+        RA_DEBUG("tx_buf[0]: 0x%02X\r\n", tx_buf[0]);
+        RA_DEBUG("tx_buf[1]: 0x%02X\r\n", tx_buf[1]);
+        RA_DEBUG("tx_buf[2]: 0x%02X\r\n", tx_buf[2]);
+        RA_DEBUG("tx_buf[3]: 0x%02X\r\n", tx_buf[3]);
+        RA_DEBUG("tx_buf[4]: %f\r\n", *(float *)&tx_buf[4]);
+        RA_DEBUG("tx_buf[5]: %f\r\n", *(float *)&tx_buf[8]);
+        RA_DEBUG("tx_buf[6]: %f\r\n", *(float *)&tx_buf[12]);
         break;
       case GET_3CH_POWER_CURRENT: // 获取3路电源电流指令
         
@@ -506,11 +506,11 @@ void SlaveRxTask(void *argument)
         for (uint8_t i = 0; i < 3; i++)
         {
           osDelay(1000); // 延时1s，确保通道切换稳定
-          POWER_ENHANCE_DEBUG("ADC_channel[%d]: %d\r\n", i, ADC_channel[i]);
+          RA_DEBUG("ADC_channel[%d]: %d\r\n", i, ADC_channel[i]);
 
           dev_vol.work_channel = ADC_channel[i];
 
-          POWER_ENHANCE_DEBUG("dev_vol.work_channel: %d\r\n", dev_vol.work_channel);
+          RA_DEBUG("dev_vol.work_channel: %d\r\n", dev_vol.work_channel);
 
           dev_vol.step_cnt = 6;           // 初始化采样step
           for (uint8_t j = 0; j < 7; j++) // 7次DRAY得到结果
@@ -543,22 +543,22 @@ void SlaveRxTask(void *argument)
           
           
 
-          POWER_ENHANCE_DEBUG("raw_data_queue_head: %d\r\n", raw_data_queue_head);
-          POWER_ENHANCE_DEBUG("IV_data: %f\r\n", IV_data);
-          POWER_ENHANCE_DEBUG("raw_data_queue_get_index: %d\r\n", raw_data_queue_get_index(raw_data_queue_head - 1));
+          RA_DEBUG("raw_data_queue_head: %d\r\n", raw_data_queue_head);
+          RA_DEBUG("IV_data: %f\r\n", IV_data);
+          RA_DEBUG("raw_data_queue_get_index: %d\r\n", raw_data_queue_get_index(raw_data_queue_head - 1));
           memcpy(&current_frame.value.float_value[i], &IV_data, sizeof(IV_data));
         }
         __enable_irq();
         current_frame.cmd_status = success;
         memcpy(tx_buf, &current_frame, sizeof(current_frame));
         if (current_frame.gear == 1) tx_buf[3] = 0x00;
-        POWER_ENHANCE_DEBUG("tx_buf[0]: 0x%02X\r\n", tx_buf[0]);
-        POWER_ENHANCE_DEBUG("tx_buf[1]: 0x%02X\r\n", tx_buf[1]);
-        POWER_ENHANCE_DEBUG("tx_buf[2]: 0x%02X\r\n", tx_buf[2]);
-        POWER_ENHANCE_DEBUG("tx_buf[3]: 0x%02X\r\n", tx_buf[3]);
-        POWER_ENHANCE_DEBUG("tx_buf[4]: %f\r\n", *(float *)&tx_buf[4]);
-        POWER_ENHANCE_DEBUG("tx_buf[5]: %f\r\n", *(float *)&tx_buf[8]);
-        POWER_ENHANCE_DEBUG("tx_buf[6]: %f\r\n", *(float *)&tx_buf[12]);
+        RA_DEBUG("tx_buf[0]: 0x%02X\r\n", tx_buf[0]);
+        RA_DEBUG("tx_buf[1]: 0x%02X\r\n", tx_buf[1]);
+        RA_DEBUG("tx_buf[2]: 0x%02X\r\n", tx_buf[2]);
+        RA_DEBUG("tx_buf[3]: 0x%02X\r\n", tx_buf[3]);
+        RA_DEBUG("tx_buf[4]: %f\r\n", *(float *)&tx_buf[4]);
+        RA_DEBUG("tx_buf[5]: %f\r\n", *(float *)&tx_buf[8]);
+        RA_DEBUG("tx_buf[6]: %f\r\n", *(float *)&tx_buf[12]);
         break;
 
       case SET_POWER_VOLTAGE:         // 设定电源电压
@@ -569,14 +569,14 @@ void SlaveRxTask(void *argument)
         {
           VBAT_DISABLE();
 
-          POWER_ENHANCE_DEBUG("target VBAT: %f\r\n", set_power_frame.value.float_value[0]);
+          RA_DEBUG("target VBAT: %f\r\n", set_power_frame.value.float_value[0]);
 
           
           set_power_frame.value.float_value[0] = (set_power_frame.value.float_value[0] - g_calibration_manager.data.vbat_set_offset)/g_calibration_manager.data.vbat_set_gain; 
           
-          POWER_ENHANCE_DEBUG("vi: %f\r\n", set_power_frame.value.float_value[0]);
-          POWER_ENHANCE_DEBUG("vbat_set_offset: %f\r\n", g_calibration_manager.data.vbat_set_offset);
-          POWER_ENHANCE_DEBUG("vbat_set_gain: %f\r\n", g_calibration_manager.data.vbat_set_gain);
+          RA_DEBUG("vi: %f\r\n", set_power_frame.value.float_value[0]);
+          RA_DEBUG("vbat_set_offset: %f\r\n", g_calibration_manager.data.vbat_set_offset);
+          RA_DEBUG("vbat_set_gain: %f\r\n", g_calibration_manager.data.vbat_set_gain);
           
           //save last voltage
           g_calibration_manager.data.vbat_last_voltage = set_power_frame.value.float_value[0];
@@ -584,13 +584,13 @@ void SlaveRxTask(void *argument)
           
           //float to uint16_t
           dac_dev.val[0] = float_to_uint16_round(set_power_frame.value.float_value[0]);
-          POWER_ENHANCE_DEBUG("dac_dev.val[0]: %d\r\n", dac_dev.val[0]);
+          RA_DEBUG("dac_dev.val[0]: %d\r\n", dac_dev.val[0]);
           
           //set vi
           BSP_STATUS ADJ_VBAT_status = bsp_dac_single_voltage_set(&dac_dev, 2, dac_dev.val[0], 0);
           if (ADJ_VBAT_status != BSP_OK)
           {
-              POWER_ENHANCE_DEBUG("bsp_dac_single_voltage_set channel 0 VBAT failed\r\n");
+              RA_DEBUG("bsp_dac_single_voltage_set channel 0 VBAT failed\r\n");
           }
           osDelay(500);
           VBAT_ENABLE(); // 重新使能VBAT
@@ -599,13 +599,13 @@ void SlaveRxTask(void *argument)
         {
           ELVDD_DISABLE();
 
-          POWER_ENHANCE_DEBUG("target ELVDD: %f\r\n", set_power_frame.value.float_value[0]);
+          RA_DEBUG("target ELVDD: %f\r\n", set_power_frame.value.float_value[0]);
           
           set_power_frame.value.float_value[0] = (set_power_frame.value.float_value[0] - g_calibration_manager.data.elvdd_set_offset)/g_calibration_manager.data.elvdd_set_gain; 
           
-          POWER_ENHANCE_DEBUG("vi: %f\r\n", set_power_frame.value.float_value[0]);
-          POWER_ENHANCE_DEBUG("elvdd_set_offset: %f\r\n", g_calibration_manager.data.elvdd_set_offset);
-          POWER_ENHANCE_DEBUG("elvdd_set_gain: %f\r\n", g_calibration_manager.data.elvdd_set_gain);
+          RA_DEBUG("vi: %f\r\n", set_power_frame.value.float_value[0]);
+          RA_DEBUG("elvdd_set_offset: %f\r\n", g_calibration_manager.data.elvdd_set_offset);
+          RA_DEBUG("elvdd_set_gain: %f\r\n", g_calibration_manager.data.elvdd_set_gain);
           //save last voltage
           g_calibration_manager.data.elvdd_last_voltage = set_power_frame.value.float_value[0];
           calibration_save();
@@ -616,7 +616,7 @@ void SlaveRxTask(void *argument)
           BSP_STATUS ADJ_ELVDD_status = bsp_dac_single_voltage_set(&dac_dev, 0, dac_dev.val[1], 0);
           if (ADJ_ELVDD_status != BSP_OK)
           {
-              POWER_ENHANCE_DEBUG("bsp_dac_single_voltage_set channel 1 ELVDD failed\r\n");
+              RA_DEBUG("bsp_dac_single_voltage_set channel 1 ELVDD failed\r\n");
           }
           osDelay(500);
           ELVDD_ENABLE(); // 重新使能ELVDD
@@ -626,13 +626,13 @@ void SlaveRxTask(void *argument)
           ELVSS_DISABLE();
 
           set_power_frame.value.float_value[0] = -set_power_frame.value.float_value[0]; // ELVSS电压为负值
-          POWER_ENHANCE_DEBUG("target ELVSS: %f\r\n", set_power_frame.value.float_value[0]);
+          RA_DEBUG("target ELVSS: %f\r\n", set_power_frame.value.float_value[0]);
           
           set_power_frame.value.float_value[0] = (set_power_frame.value.float_value[0] - g_calibration_manager.data.elvss_set_offset)/g_calibration_manager.data.elvss_set_gain; 
           
-          POWER_ENHANCE_DEBUG("vi: %f\r\n", set_power_frame.value.float_value[0]);
-          POWER_ENHANCE_DEBUG("elvss_set_offset: %f\r\n", g_calibration_manager.data.elvss_set_offset);
-          POWER_ENHANCE_DEBUG("elvss_set_gain: %f\r\n", g_calibration_manager.data.elvss_set_gain);
+          RA_DEBUG("vi: %f\r\n", set_power_frame.value.float_value[0]);
+          RA_DEBUG("elvss_set_offset: %f\r\n", g_calibration_manager.data.elvss_set_offset);
+          RA_DEBUG("elvss_set_gain: %f\r\n", g_calibration_manager.data.elvss_set_gain);
           //save last voltage
           g_calibration_manager.data.elvss_last_voltage = set_power_frame.value.float_value[0];
           calibration_save();
@@ -644,7 +644,7 @@ void SlaveRxTask(void *argument)
           BSP_STATUS ADJ_ELVSS_status = bsp_dac_single_voltage_set(&dac_dev, 1, dac_dev.val[2], 0);
           if (ADJ_ELVSS_status != BSP_OK)
           {
-              POWER_ENHANCE_DEBUG("bsp_dac_single_voltage_set channel 2 ELVSS failed\r\n");
+              RA_DEBUG("bsp_dac_single_voltage_set channel 2 ELVSS failed\r\n");
           }
           osDelay(500);
           ELVSS_ENABLE(); // 重新使能ELVSS
@@ -655,13 +655,13 @@ void SlaveRxTask(void *argument)
         memcpy(tx_buf, &power_frame, sizeof(power_frame));
         
 
-        POWER_ENHANCE_DEBUG("tx_buf[0]: 0x%02X\r\n", tx_buf[0]);
-        POWER_ENHANCE_DEBUG("tx_buf[1]: 0x%02X\r\n", tx_buf[1]);
-        POWER_ENHANCE_DEBUG("tx_buf[2]: 0x%02X\r\n", tx_buf[2]);
-        POWER_ENHANCE_DEBUG("tx_buf[3]: 0x%02X\r\n", tx_buf[3]);
-        POWER_ENHANCE_DEBUG("tx_buf[4]: %f\r\n", *(float *)&tx_buf[4]);
-        POWER_ENHANCE_DEBUG("tx_buf[5]: %f\r\n", *(float *)&tx_buf[8]);
-        POWER_ENHANCE_DEBUG("tx_buf[6]: %f\r\n", *(float *)&tx_buf[12]);
+        RA_DEBUG("tx_buf[0]: 0x%02X\r\n", tx_buf[0]);
+        RA_DEBUG("tx_buf[1]: 0x%02X\r\n", tx_buf[1]);
+        RA_DEBUG("tx_buf[2]: 0x%02X\r\n", tx_buf[2]);
+        RA_DEBUG("tx_buf[3]: 0x%02X\r\n", tx_buf[3]);
+        RA_DEBUG("tx_buf[4]: %f\r\n", *(float *)&tx_buf[4]);
+        RA_DEBUG("tx_buf[5]: %f\r\n", *(float *)&tx_buf[8]);
+        RA_DEBUG("tx_buf[6]: %f\r\n", *(float *)&tx_buf[12]);
         break;
       case FACTORY_SETTING:           // 限流设定
         memcpy(&set_power_frame, rx_buf, sizeof(set_power_frame));
@@ -669,27 +669,27 @@ void SlaveRxTask(void *argument)
         //报警电流=设定电压*5/6（单位A)
         set_power_frame.value.float_value[0] = set_power_frame.value.float_value[0]*5/6;
 
-        POWER_ENHANCE_DEBUG("warn current: %f mA\r\n", set_power_frame.value.float_value[0]);
+        RA_DEBUG("warn current: %f mA\r\n", set_power_frame.value.float_value[0]);
 
         // 将电压值转换为uint16_t
         dac_dev.val[3] = float_to_uint16_round(set_power_frame.value.float_value[0]);
-        POWER_ENHANCE_DEBUG("Lim_DAP: %d\r\n", dac_dev.val[3]);
+        RA_DEBUG("Lim_DAP: %d\r\n", dac_dev.val[3]);
         BSP_STATUS Lim_DAP_status = bsp_dac_single_voltage_set(&dac_dev, 3, dac_dev.val[3], 0);
         
         if (Lim_DAP_status != BSP_OK)
         {
-          POWER_ENHANCE_DEBUG("bsp_dac_single_voltage_set channel 3 Lim_DAP_status failed\r\n");
+          RA_DEBUG("bsp_dac_single_voltage_set channel 3 Lim_DAP_status failed\r\n");
         }
 
         memcpy(tx_buf, &set_power_frame, sizeof(set_power_frame));
 
-        POWER_ENHANCE_DEBUG("tx_buf[0]: 0x%02X\r\n", tx_buf[0]);
-        POWER_ENHANCE_DEBUG("tx_buf[1]: 0x%02X\r\n", tx_buf[1]);
-        POWER_ENHANCE_DEBUG("tx_buf[2]: 0x%02X\r\n", tx_buf[2]);
-        POWER_ENHANCE_DEBUG("tx_buf[3]: 0x%02X\r\n", tx_buf[3]);
-        POWER_ENHANCE_DEBUG("tx_buf[4]: %f\r\n", *(float *)&tx_buf[4]);
-        POWER_ENHANCE_DEBUG("tx_buf[5]: %f\r\n", *(float *)&tx_buf[8]);
-        POWER_ENHANCE_DEBUG("tx_buf[6]: %f\r\n", *(float *)&tx_buf[12]);
+        RA_DEBUG("tx_buf[0]: 0x%02X\r\n", tx_buf[0]);
+        RA_DEBUG("tx_buf[1]: 0x%02X\r\n", tx_buf[1]);
+        RA_DEBUG("tx_buf[2]: 0x%02X\r\n", tx_buf[2]);
+        RA_DEBUG("tx_buf[3]: 0x%02X\r\n", tx_buf[3]);
+        RA_DEBUG("tx_buf[4]: %f\r\n", *(float *)&tx_buf[4]);
+        RA_DEBUG("tx_buf[5]: %f\r\n", *(float *)&tx_buf[8]);
+        RA_DEBUG("tx_buf[6]: %f\r\n", *(float *)&tx_buf[12]);
 
         break;
       case POWER_ON_SEQUENCE_SETTING: // 上电时序设定
@@ -697,48 +697,65 @@ void SlaveRxTask(void *argument)
         ELVDD_DISABLE();
         ELVSS_DISABLE();
         VBAT_DISABLE();
+
+        RA_DEBUG("elvdd %f\r\n",g_calibration_manager.data.elvdd_last_voltage);
+        RA_DEBUG("vbat %f\r\n",g_calibration_manager.data.vbat_last_voltage);
+        RA_DEBUG("elvss %f\r\n",g_calibration_manager.data.elvss_last_voltage);
         
+        // dac_dev.val[1] = float_to_uint16_round(g_calibration_manager.data.elvdd_last_voltage);
+        // dac_dev.val[0] = float_to_uint16_round(g_calibration_manager.data.vbat_last_voltage);
+        // dac_dev.val[2] = float_to_uint16_round(g_calibration_manager.data.elvss_last_voltage);
+        // RA_DEBUG("VBAT last voltage: %d\r\n", dac_dev.val[0]);
+        // RA_DEBUG("ELVDD last voltage: %d\r\n", dac_dev.val[1]);
+        // RA_DEBUG("ELVSS last voltage: %d\r\n", dac_dev.val[2]);
+        // //set vi
+        // osDelay(1000);
+        // bsp_dac_single_voltage_set(&dac_dev, 2, dac_dev.val[0], 0);
+        // osDelay(1000);
+        // bsp_dac_single_voltage_set(&dac_dev, 1, dac_dev.val[2], 0);
+        // osDelay(1000);
+        // bsp_dac_single_voltage_set(&dac_dev, 0, dac_dev.val[1], 0);
+        // osDelay(500);
+        //拉低PA11
+        
+        RA_DEBUG("power_frame.power_name：%x\r\n",power_frame.power_name);
+
         dac_dev.val[0] = float_to_uint16_round(g_calibration_manager.data.elvdd_last_voltage);
         dac_dev.val[2] = float_to_uint16_round(g_calibration_manager.data.vbat_last_voltage);
         dac_dev.val[1] = float_to_uint16_round(g_calibration_manager.data.elvss_last_voltage);
-        //set vi
-        bsp_dac_single_voltage_set(&dac_dev, 2, dac_dev.val[2], 0);
-        bsp_dac_single_voltage_set(&dac_dev, 1, dac_dev.val[1], 0);
-        bsp_dac_single_voltage_set(&dac_dev, 0, dac_dev.val[0], 0);
 
-        POWER_ENHANCE_DEBUG("VBAT last voltage: %d\r\n", dac_dev.val[2]);
-        POWER_ENHANCE_DEBUG("ELVDD last voltage: %d\r\n", dac_dev.val[0]);
-        POWER_ENHANCE_DEBUG("ELVSS last voltage: %d\r\n", dac_dev.val[1]);
-        osDelay(500);
+        bsp_dac_multi_voltage_set(&dac_dev); // 同时更新通道0-3的输出
+        HAL_GPIO_WritePin(LDAC_Port, LDAC_Pin, GPIO_PIN_RESET);
+
         if (power_frame.power_name & 0x01) 
         {
           HAL_GPIO_WritePin(VBAT_EN_GPIO_Port, VBAT_EN_Pin, GPIO_PIN_SET);// bit0
-          POWER_ENHANCE_DEBUG("VBAT_EN_PIN set\r\n");
+          RA_DEBUG("VBAT_EN_PIN set\r\n");
         }
         else if (!(power_frame.power_name & 0x01)) 
         {
           HAL_GPIO_WritePin(VBAT_EN_GPIO_Port, VBAT_EN_Pin, GPIO_PIN_RESET);// bit0
-          POWER_ENHANCE_DEBUG("VBAT_EN_PIN reset\r\n");
+          RA_DEBUG("VBAT_EN_PIN reset\r\n");
         }
         if (power_frame.power_name & 0x02) 
         {
           HAL_GPIO_WritePin(ELVDD_EN_GPIO_Port, ELVDD_EN_Pin, GPIO_PIN_SET);// bit1
-          POWER_ENHANCE_DEBUG("ELVDD_EN_PIN set\r\n");
+          RA_DEBUG("ELVDD_EN_PIN set\r\n");
         }
         else if (!(power_frame.power_name & 0x02))
         {
           HAL_GPIO_WritePin(ELVDD_EN_GPIO_Port, ELVDD_EN_Pin, GPIO_PIN_RESET);// bit1
-          POWER_ENHANCE_DEBUG("ELVDD_EN_PIN reset\r\n");
+          RA_DEBUG("ELVDD_EN_PIN reset\r\n");
         }
         if (power_frame.power_name & 0x04) 
         {
           HAL_GPIO_WritePin(ELVSS_EN_GPIO_Port, ELVSS_EN_Pin, GPIO_PIN_RESET);// bit2
-          POWER_ENHANCE_DEBUG("ELVSS_EN_PIN reset\r\n");
+          RA_DEBUG("ELVSS_EN_PIN reset\r\n");
         }
         else if (!(power_frame.power_name & 0x04))
         {
           HAL_GPIO_WritePin(ELVSS_EN_GPIO_Port, ELVSS_EN_Pin, GPIO_PIN_SET);// bit2
-          POWER_ENHANCE_DEBUG("ELVSS_EN_PIN set\r\n");
+          RA_DEBUG("ELVSS_EN_PIN set\r\n");
         }
         break;
       default:
@@ -750,12 +767,12 @@ void SlaveRxTask(void *argument)
       ret = HAL_I2C_Slave_Receive(&hi2c2, rx_buf, 1, 1000);
       if (ret != HAL_OK)
       {
-        POWER_ENHANCE_DEBUG("I2C Handshake error!\r\n");
+        RA_DEBUG("I2C Handshake error!\r\n");
       }
       ret = HAL_I2C_Slave_Transmit(&hi2c2, tx_buf, 32, 1000);
       if (ret != HAL_OK)
       {
-        POWER_ENHANCE_DEBUG("I2C transmit data error!\r\n");
+        RA_DEBUG("I2C transmit data error!\r\n");
       }
     }
     //TIM2_Stop();

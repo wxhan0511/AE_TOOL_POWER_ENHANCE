@@ -102,7 +102,7 @@ void MX_I2C2_Init(void)
 #ifdef I2C_MASTER
   hi2c2.Init.OwnAddress1 = 0x0; // Master address, 0x30 is the 7-bit address
 #else
-  hi2c2.Init.OwnAddress1 = 0xC1; // Slave address, 0xC0 is the 7-bit address
+  hi2c2.Init.OwnAddress1 = 0xC0; // Slave address, 0xC0 is the 7-bit address
 #endif
   hi2c2.Init.AddressingMode = I2C_ADDRESSINGMODE_7BIT;
   hi2c2.Init.DualAddressMode = I2C_DUALADDRESS_DISABLE;

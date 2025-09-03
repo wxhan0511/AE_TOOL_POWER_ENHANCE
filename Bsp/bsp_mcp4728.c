@@ -34,13 +34,9 @@ dac_dev_t dac_dev = {
  */
 void bsp_dac_init(dac_dev_t *dev)
 {
-    bsp_dac_single_voltage_set(dev,0,dev->val[0],0);
-    HAL_Delay(10);
-    bsp_dac_single_voltage_set(dev,1,dev->val[1],0);
-    HAL_Delay(10);
-    bsp_dac_single_voltage_set(dev,2,dev->val[2],0);
-    HAL_Delay(10);
-    bsp_dac_single_voltage_set(dev,3,dev->val[3],0);
+    bsp_dac_single_voltage_set(&dac_dev, 0, 3300, 0);
+    bsp_dac_single_voltage_set(&dac_dev, 1, 3300, 0);
+    bsp_dac_single_voltage_set(&dac_dev, 2, 3300, 0);
 }
 
 /**
