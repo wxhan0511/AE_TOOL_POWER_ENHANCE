@@ -91,8 +91,8 @@ void bsp_init()
     // RA_INFO("Flash chip erase completed\r\n");
     
     
-    // calibration_set_defaults();
-    // calibration_save();
+    //calibration_set_defaults();
+    //calibration_save();
     calibration_load();
 
     

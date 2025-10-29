@@ -16,7 +16,7 @@
 #define CALIBRATION_MAIN_ADDR       (W25Q256_CALIBRATION_START + 0x0000)     // 主校准数据
 #define CALIBRATION_BACKUP1_ADDR    (W25Q256_CALIBRATION_START + 0x1000)     // 备份 (4KB后)
 
-
+//#define FIRST_EDITION
 
 /* 扇区大小定义 */
 #define CALIBRATION_SECTOR_SIZE     4096        // W25Q256扇区大小 4KB

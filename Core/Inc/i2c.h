@@ -33,7 +33,7 @@ extern "C" {
 /* USER CODE BEGIN Includes */
 
 /* USER CODE END Includes */
-#define SLAVE_ADDR 0x30 // 从机地址，注意左移一位，因为HAL库需要左移一位传递给I2C函数
+#define SLAVE_ADDR 0xC0 // 从机地址，注意左移一位，因为HAL库需要左移一位传递给I2C函数
 #define DATA_SIZE 256
 #define I2C_TIMEOUT 100
 

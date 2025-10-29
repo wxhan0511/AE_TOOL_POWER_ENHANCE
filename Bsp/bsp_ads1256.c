@@ -228,7 +228,9 @@ void bsp_ads1256_init(const ads1256_dev_t* handle)
     uint8_t data[5];
     //ADC_Reset PA0
     HAL_GPIO_WritePin(ADC_RESET_GPIO_Port, ADC_RESET_Pin, GPIO_PIN_SET);
+    bsp_delay_ms(100);
     HAL_GPIO_WritePin(ADC_RESET_GPIO_Port, ADC_RESET_Pin, GPIO_PIN_RESET);
+    bsp_delay_ms(100);
     HAL_GPIO_WritePin(ADC_RESET_GPIO_Port, ADC_RESET_Pin, GPIO_PIN_SET);
     
     HAL_GPIO_WritePin(handle->cs_group, handle->cs_pin, GPIO_PIN_SET);
@@ -236,7 +238,7 @@ void bsp_ads1256_init(const ads1256_dev_t* handle)
     bsp_delay_ms(100);
 
     bsp_ads1256_wait_drdy(handle);
-
+    RA_DEBUG("ads1256 wait drdy finish\r\n");
     handle->cs_control(handle->cs_group, handle->cs_pin, 0);
 
     handle->write_byte(handle, CMD_SELFCAL);

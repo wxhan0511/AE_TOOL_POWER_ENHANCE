@@ -129,18 +129,26 @@ HAL_StatusTypeDef calibration_set_defaults(void)
     cal->vbat_read_gain = 2.5f;
     cal->vbat_current_offset = -0.527f;
     cal->vbat_current_gain = 1.0f;
-
+#ifdef FIRST_EDITION
+    cal->elvdd_set_offset = 10901.4800;
+    cal->elvdd_set_gain = -3.332;
+#else
     // Default ELVDD calibration parameters
     cal->elvdd_set_offset = 21802.9556;
     cal->elvdd_set_gain = -6.663;
+#endif
     cal->elvdd_read_offset = 57760;
     cal->elvdd_read_gain = 2.5f;
     cal->elvdd_current_offset = -1.455f;
     cal->elvdd_current_gain = 1.0f;
-
+#ifdef FIRST_EDITION
+    cal->elvss_set_offset = -36580.0;
+    cal->elvss_set_gain = 13.14;
+#else
     // Default ELVSS calibration parameters
     cal->elvss_set_offset = -18190.0;
     cal->elvss_set_gain = 6.576;
+#endif
     cal->elvss_read_offset = 413339.95;
     cal->elvss_read_gain = -2.59942946f;
     cal->elvss_current_offset = 0.761f;
