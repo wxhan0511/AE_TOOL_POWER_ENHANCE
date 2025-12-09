@@ -108,10 +108,11 @@ void bsp_init()
     bsp_init_adc_system();
 
     bsp_dac_init(&dac_dev);
-
+    HAL_Delay(100);
     dac_dev.val[3] = 1800; // Lim_DAP
     BSP_STATUS Lim_DAP_status = bsp_dac_single_voltage_set(&dac_dev, 3, dac_dev.val[3], 0);
-
+    HAL_Delay(100);
+    HAL_GPIO_WritePin(LDAC_Port, LDAC_Pin, GPIO_PIN_SET);
 
     //
 
